@@ -365,7 +365,14 @@ button.link:hover { color: var(--text); }
   opacity: 0; transform: translateY(8px);
   transition: opacity 0.4s ease, transform 0.4s var(--ease-out), filter 0.15s;
 }
-.splash.ready .splash-continue { opacity: 1; transform: none; animation: splash-glow 2.4s 0.4s ease-in-out infinite; }
+.splash.ready .splash-continue { opacity: 1; transform: none; }
+/* The pulsing glow is a separate layer whose opacity changes, so the browser never repaints the shadow. */
+.splash-continue, .orbit-continue { position: relative; }
+.splash-continue::after, .orbit-continue::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+}
+.splash-continue::after { box-shadow: 0 0 28px rgba(242, 182, 60, 0.55); }
+.splash.ready .splash-continue::after { animation: glow-pulse 2.4s 0.4s ease-in-out infinite; will-change: opacity; }
 .splash-continue:hover { filter: brightness(1.08); }
 .splash-continue:focus-visible { outline: 2px solid #f0efec; outline-offset: 3px; }
 .splash-hint { font-size: 12px; color: #898781; animation: splash-fade 0.6s 1s ease both; }
@@ -385,10 +392,10 @@ button.link:hover { color: var(--text); }
 @keyframes splash-line { from { opacity: 0; transform: translateX(-8px); } }
 @keyframes splash-spin { to { rotate: 360deg; } }
 @keyframes splash-drift { to { transform: translate(260px, 260px); } }
-@keyframes splash-glow { 50% { box-shadow: 0 0 28px rgba(242, 182, 60, 0.55); } }
+@keyframes glow-pulse { 50% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash, .splash *, .splash.ready .splash-continue { animation: none !important; transition: none !important; }
+  .splash, .splash *, .splash *::after, .splash.ready .splash-continue { animation: none !important; transition: none !important; }
   .splash-title { letter-spacing: 0.1em; }
 }
 
@@ -446,6 +453,7 @@ button.link:hover { color: var(--text); }
   font-size: clamp(44px, 10.5vw, 128px); line-height: 0.95; letter-spacing: 0.02em;
   text-shadow: 0 0 14px rgba(190, 220, 255, 0.95), 0 0 46px rgba(90, 150, 255, 0.7), 0 0 110px rgba(60, 120, 255, 0.45);
   animation: orbit-title 1.4s 1.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 .orbit-title span { text-transform: lowercase; }
 @media (min-width: 641px) { .orbit-title { white-space: nowrap; } }
@@ -465,14 +473,15 @@ button.link:hover { color: var(--text); }
 .orbit-who b { color: #fff; font-weight: 600; }
 .orbit-continue {
   margin-top: 10px; padding: 14px 58px; border-radius: 999px; cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.1); color: #fff;
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.75); background: rgba(10, 18, 40, 0.55); color: #fff;
   font-weight: 800; font-size: 15px; letter-spacing: 0.26em; text-transform: uppercase; text-indent: 0.26em;
   box-shadow: 0 0 24px rgba(120, 170, 255, 0.35), inset 0 0 18px rgba(255, 255, 255, 0.08);
   opacity: 0; transform: translateY(8px); pointer-events: none;
   transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s;
 }
-.orbit.ready .orbit-continue { opacity: 1; transform: none; pointer-events: auto; animation: orbit-pulse 2.6s 0.5s ease-in-out infinite; }
+.orbit.ready .orbit-continue { opacity: 1; transform: none; pointer-events: auto; }
+.orbit-continue::after { box-shadow: 0 0 40px rgba(150, 195, 255, 0.6), inset 0 0 18px rgba(255, 255, 255, 0.1); }
+.orbit.ready .orbit-continue::after { animation: glow-pulse 2.6s 0.5s ease-in-out infinite; will-change: opacity; }
 .orbit-continue:hover { background: rgba(255, 255, 255, 0.24); }
 .orbit-continue:focus-visible, .orbit-return:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 /* Sits on a dark pill so it stays readable over clouds and snow. */
@@ -498,7 +507,8 @@ button.link:hover { color: var(--text); }
   animation-delay: 0s; animation-duration: 0.01s;
 }
 
-/* Continue: the text clears, the screen whites out (app mounts at 950ms), then everything fades away. */
+/* Continue: the text clears, the screen whites out (app mounts at 950ms), stays white while the
+   home page is built (~100 ms), then everything fades away by 1750ms. */
 .orbit.leaving { pointer-events: none; animation: orbit-leave 1.75s linear both; }
 .orbit.leaving .orbit-center, .orbit.leaving .orbit-meta, .orbit.leaving .orbit-foot { animation: orbit-out 0.4s ease both; }
 .orbit.leaving .orbit-flash { animation: orbit-flash-in 0.95s ease-in both; }
@@ -532,13 +542,14 @@ button.link:hover { color: var(--text); }
 .orbit-return:not(:disabled):hover { background: rgba(255, 255, 255, 0.18); }
 
 @keyframes orbit-fade { from { opacity: 0; } }
-/* No letter-spacing here: widening the text made the title wrap to two lines until it settled. */
-@keyframes orbit-title { from { opacity: 0; transform: scale(1.08); filter: blur(12px); } }
+/* Only opacity and transform: the browser draws the glowing text once and moves that picture.
+   (Animating a blur re-drew the text and its large glow on every frame: 90-200 ms per frame.
+   Animating letter-spacing made the title wrap to two lines until it settled.) */
+@keyframes orbit-title { from { opacity: 0; transform: scale(1.06); } }
 @keyframes orbit-out { to { opacity: 0; } }
-@keyframes orbit-pulse { 50% { box-shadow: 0 0 40px rgba(150, 195, 255, 0.75), inset 0 0 18px rgba(255, 255, 255, 0.16); } }
 @keyframes orbit-flash-in { 0%, 40% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes orbit-flash-out { from { opacity: 1; } }
-@keyframes orbit-leave { 0%, 54% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes orbit-leave { 0%, 66% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (max-width: 640px) {
   .orbit-title span { display: block; }
@@ -549,7 +560,7 @@ button.link:hover { color: var(--text); }
   .orbit-tagline { letter-spacing: 0.3em; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orbit, .orbit * { animation: none !important; transition: none !important; }
+  .orbit, .orbit *, .orbit *::after { animation: none !important; transition: none !important; }
 }
 
 /* ---------- skin picker (settings) ---------- */
