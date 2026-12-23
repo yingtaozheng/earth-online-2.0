@@ -1,0 +1,17 @@
+; Zone file for earthlog.online
+; Generated on 2026-12-23 01:21:40 UTC
+
+$ORIGIN earthlog.online
+$TTL 3600
+
+@                              3600 IN SOA   nova.dns-parking.com. dns.hostinger.com. 2026122304 10000 2400 604800 600
+@                              14400 IN A     185.199.108.153
+                               14400 IN A     185.199.109.153
+                               14400 IN A     185.199.110.153
+                               14400 IN A     185.199.111.153
+@                              3600 IN MX    0 
+@                              86400 IN NS    cosmos.dns-parking.com.
+                               86400 IN NS    nova.dns-parking.com.
+@                              3600 IN TXT   "v=spf1 -all"
+_dmarc                         3600 IN TXT   "v=DMARC1; p=reject"
+www                            300 IN CNAME earthlog.online.
