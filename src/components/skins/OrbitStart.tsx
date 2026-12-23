@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { EarthCanvas, easeIn, easeInOut, type EarthHandle, type EarthViewSpec } from './EarthCanvas';
+import { EarthCanvas, easeInOut, type EarthHandle, type EarthViewSpec, type Easing } from './EarthCanvas';
 import { prefersReducedMotion, useSessionSummary, useStartFlow, type StartProps } from './shared';
 
 /** Timeline in ms. The CSS under `.orbit` uses the same numbers. */
 const INTRO_MS = 3400; // camera settles, then title and controls fade in
-const DIVE_MS = 1300; // Continue: fly into the planet
-const FLASH_AT = 950; // the screen is fully white: mount the app underneath
-const FADE_MS = 800; // white fades out to reveal the home page
+const DIVE_MS = 1100; // Continue: fly into the planet
+const FLASH_AT = 800; // the screen is fully white: show the app underneath (built during the title, see onIdle)
+const FADE_MS = 700; // white fades out to reveal the home page
+
+/** Moves as soon as Continue is pressed, then accelerates. A pure ease-in sat still for ~400 ms and felt like lag. */
+const diveEase: Easing = (t) => 0.25 * t + 0.75 * t * t * t;
 
 /** Opening shot: the whole planet, small, in the middle of the screen. */
 const FAR: EarthViewSpec = { x: 0, y: 0.03, r: 0.17 };
@@ -26,17 +29,28 @@ const TIPS = [
 ];
 
 /** Orbit skin: a rotating Earth seen from low orbit. Continue dives into it through a white flash. */
-export function OrbitStart({ onEnter, onDone }: StartProps) {
+export function OrbitStart({ onEnter, onDone, onIdle }: StartProps) {
   const session = useSessionSummary();
   const earth = useRef<EarthHandle>(null);
   const button = useRef<HTMLButtonElement>(null);
   const reduced = prefersReducedMotion();
 
-  const { ready, leaving, skip, enter } = useStartFlow(INTRO_MS, () => {
-    earth.current?.animateTo(SURFACE, DIVE_MS, easeIn);
-    setTimeout(onEnter, reduced ? 0 : FLASH_AT);
-    setTimeout(onDone, reduced ? 0 : FLASH_AT + FADE_MS);
-  });
+  const { ready, leaving, skip, enter } = useStartFlow(
+    INTRO_MS,
+    () => {
+      earth.current?.animateTo(SURFACE, DIVE_MS, diveEase);
+      setTimeout(
+        () => {
+          // The flash hides the planet from here on: stop drawing it so the home page gets the whole machine.
+          earth.current?.hold();
+          onEnter();
+        },
+        reduced ? 0 : FLASH_AT,
+      );
+      setTimeout(onDone, reduced ? 0 : FLASH_AT + FADE_MS);
+    },
+    onIdle,
+  );
 
   // Fly in from deep space on mount.
   useEffect(() => {

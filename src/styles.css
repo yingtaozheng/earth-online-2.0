@@ -82,6 +82,7 @@
 /* ---------- base ---------- */
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+html.intro-up { overflow: hidden; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -507,11 +508,11 @@ button.link:hover { color: var(--text); }
   animation-delay: 0s; animation-duration: 0.01s;
 }
 
-/* Continue: the text clears, the screen whites out (app mounts at 950ms), stays white while the
-   home page is built (~100 ms), then everything fades away by 1750ms. */
-.orbit.leaving { pointer-events: none; animation: orbit-leave 1.75s linear both; }
+/* Continue: the text clears, the screen whites out by 800ms (the app, already built underneath,
+   is switched on), holds a moment, then everything fades away by 1500ms. */
+.orbit.leaving { pointer-events: none; animation: orbit-leave 1.5s linear both; }
 .orbit.leaving .orbit-center, .orbit.leaving .orbit-meta, .orbit.leaving .orbit-foot { animation: orbit-out 0.4s ease both; }
-.orbit.leaving .orbit-flash { animation: orbit-flash-in 0.95s ease-in both; }
+.orbit.leaving .orbit-flash { animation: orbit-flash-in 0.8s ease-in both; }
 
 /* Goodbye: lift off through the flash, then the log, the thanks and the way back. */
 .orbit.quit .orbit-flash { animation: orbit-flash-out 1.8s ease-out both; }
@@ -549,7 +550,7 @@ button.link:hover { color: var(--text); }
 @keyframes orbit-out { to { opacity: 0; } }
 @keyframes orbit-flash-in { 0%, 40% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes orbit-flash-out { from { opacity: 1; } }
-@keyframes orbit-leave { 0%, 66% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes orbit-leave { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (max-width: 640px) {
   .orbit-title span { display: block; }

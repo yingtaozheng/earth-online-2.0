@@ -49,14 +49,30 @@ export function App() {
 
   // The start screen covers the app on every launch; the app mounts underneath as it fades out.
   // Quitting swaps the app for the goodbye screen; coming back replays the start screen.
+  // To keep Continue smooth, the app is built while the player reads the title (`onIdle`),
+  // inert and hidden under the start screen, rather than in the middle of the exit animation.
   const [intro, setIntro] = useState<'showing' | 'leaving' | 'gone' | 'quit'>('showing');
+  const [built, setBuilt] = useState(false);
   const skin = skinFor(state.settings.skin);
+
+  // The page under the start screen must not scroll while the start screen is up.
+  const covered = intro === 'showing' || intro === 'leaving';
+  useEffect(() => {
+    document.documentElement.classList.toggle('intro-up', covered);
+  }, [covered]);
+
   if (intro === 'quit') return <skin.Quit onReturn={() => setIntro('showing')} />;
+  const quit = () => {
+    setIntro('quit');
+    setBuilt(false);
+  };
   return (
     <>
-      {intro !== 'gone' && <skin.Start onEnter={() => setIntro('leaving')} onDone={() => setIntro('gone')} />}
-      {intro !== 'showing' && (
-        <Shell tab={tab} go={go} onQuit={() => setIntro('quit')} onReplayIntro={() => setIntro('showing')} />
+      {intro !== 'gone' && (
+        <skin.Start onEnter={() => setIntro('leaving')} onDone={() => setIntro('gone')} onIdle={() => setBuilt(true)} />
+      )}
+      {(intro !== 'showing' || built) && (
+        <Shell tab={tab} go={go} hidden={intro === 'showing'} onQuit={quit} onReplayIntro={() => setIntro('showing')} />
       )}
     </>
   );
@@ -65,16 +81,19 @@ export function App() {
 function Shell({
   tab,
   go,
+  hidden,
   onQuit,
   onReplayIntro,
 }: {
   tab: Tab;
   go: (tab: Tab) => void;
+  /** Under the start screen: built and laid out, but out of reach of focus, clicks and screen readers. */
+  hidden: boolean;
   onQuit: () => void;
   onReplayIntro: () => void;
 }) {
   return (
-    <div className="app">
+    <div className="app" inert={hidden}>
       <header className="topbar">
         <div className="brand">
           <img src="./icon.svg" alt="" />

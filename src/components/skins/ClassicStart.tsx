@@ -6,13 +6,13 @@ const INTRO_MS = 3000;
 const EXIT_MS = 450;
 
 /** Classic skin: the app icon in orbit, a title and three boot lines. */
-export function ClassicStart({ onEnter, onDone }: StartProps) {
+export function ClassicStart({ onEnter, onDone, onIdle }: StartProps) {
   const session = useSessionSummary();
   const button = useRef<HTMLButtonElement>(null);
   const { ready, leaving, skip, enter } = useStartFlow(INTRO_MS, () => {
     onEnter();
     setTimeout(onDone, prefersReducedMotion() ? 0 : EXIT_MS);
-  });
+  }, onIdle);
 
   useEffect(() => {
     if (ready) button.current?.focus();

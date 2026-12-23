@@ -24,6 +24,8 @@ export type Easing = (t: number) => number;
 
 export interface EarthHandle {
   animateTo: (view: EarthViewSpec, ms: number, easing?: Easing) => void;
+  /** Stop drawing; the last frame stays on screen. For when something covers the planet for good. */
+  hold: () => void;
 }
 
 export const easeInOut: Easing = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -131,7 +133,8 @@ void main() {
   vec2 d = (p - uView.xy) / uView.z;
   float dist = length(d);
   vec3 col = vec3(0.006, 0.01, 0.022) + vec3(0.01, 0.02, 0.05) * exp(-max(dist - 1.0, 0.0) * 1.2);
-  col += stars(p);
+  float edge = 2.0 / (uView.z * unit);
+  if (dist > 1.0 - edge) col += stars(p); // the planet covers the rest; during the dive that is the whole screen
 
   // Atmosphere seen against space: a thin glow hugging the sunlit limb.
   // (Also computed just inside the edge, so the anti-aliased rim blends into glow, not black.)
@@ -181,7 +184,6 @@ void main() {
     lit += vec3(0.25, 0.52, 1.0) * rim * (0.1 + day * 0.95);
     lit += vec3(0.1, 0.22, 0.45) * 0.12 * day;
 
-    float edge = 2.0 / (uView.z * unit);
     col = mix(col, lit, smoothstep(1.0, 1.0 - edge, dist));
   }
 
@@ -246,7 +248,15 @@ export function EarthCanvas({ initial, ref }: { initial: EarthViewSpec; ref?: Re
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   // Camera state lives in a ref: it changes every frame and must not re-render React.
-  const camera = useRef({ from: null as EarthView | null, to: initial, start: 0, ms: 0, easing: easeInOut, current: null as EarthView | null });
+  const camera = useRef({
+    from: null as EarthView | null,
+    to: initial,
+    start: 0,
+    ms: 0,
+    easing: easeInOut,
+    current: null as EarthView | null,
+    held: false,
+  });
 
   useImperativeHandle(ref, () => ({
     animateTo(view, ms, easing = easeInOut) {
@@ -257,6 +267,9 @@ export function EarthCanvas({ initial, ref }: { initial: EarthViewSpec; ref?: Re
       c.start = performance.now();
       c.ms = prefersReducedMotion() ? 0 : ms;
       c.easing = easing;
+    },
+    hold() {
+      camera.current.held = true;
     },
   }));
 
@@ -362,6 +375,7 @@ export function EarthCanvas({ initial, ref }: { initial: EarthViewSpec; ref?: Re
     let frame = 0;
 
     const draw = (now: number) => {
+      if (camera.current.held) return;
       frame = requestAnimationFrame(draw);
       if (!uniforms) {
         if (!ready(bakeProgram) || !ready(program)) return; // canvas stays the page's dark background meanwhile

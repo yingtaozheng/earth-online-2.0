@@ -168,7 +168,7 @@ const RETURN = '[data-action=return]';
 async function enterGame(page) {
   await page.locator(START).waitFor({ timeout: 5000 });
   await page.keyboard.press('Enter');
-  await page.locator('nav.nav').waitFor({ timeout: 5000 });
+  await page.locator('.app:not([inert]) nav.nav').waitFor({ timeout: 5000 });
   await page.locator(START).waitFor({ state: 'detached', timeout: 5000 });
 }
 
@@ -205,7 +205,10 @@ async function freshStart(browser, url) {
   await page.locator(START).waitFor();
   await page.mouse.click(640, 400);
   await page.locator(`${START}.ready`).waitFor({ timeout: 1500 }).catch(() => check(false, 'a tap did not skip the intro'));
-  check((await page.locator('nav.nav').count()) === 0, 'a tap on the intro should not start the game');
+  check((await page.locator('.app:not([inert])').count()) === 0, 'a tap on the intro should not start the game');
+  // While the title is up, the app gets built underneath (inert) so Continue has no heavy work left.
+  await page.locator('.app[inert]').waitFor({ state: 'attached', timeout: 3000 }).catch(() => check(false, 'the app was not built under the title screen'));
+  check(await page.evaluate(() => document.activeElement?.closest('.app') == null), 'focus went into the hidden app');
   await page.context().close();
 
   begin('fresh start: Orbit skin on a phone');

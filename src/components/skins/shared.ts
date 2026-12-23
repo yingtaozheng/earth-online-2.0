@@ -10,11 +10,19 @@ export interface StartProps {
   onEnter: () => void;
   /** The exit animation is over: the start screen can be removed. */
   onDone: () => void;
+  /**
+   * The intro is over and the player is reading the title: a good moment to
+   * build the app, hidden under the start screen, so Continue has nothing heavy left to do.
+   */
+  onIdle?: () => void;
 }
 
 export interface QuitProps {
   onReturn: () => void;
 }
+
+/** How long after the intro ends `onIdle` may run. */
+const IDLE_AFTER_MS = 300;
 
 export const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,17 +50,37 @@ export function useSessionSummary() {
  * Start-screen flow: an intro that ends by itself after `introMs` or when
  * skipped, then one `enter()` that can only fire once. Enter on the keyboard
  * starts the game at any point, wherever the focus is; any other key skips the intro.
+ * Shortly after the intro ends, `onIdle` runs once the browser has a quiet moment.
  */
-export function useStartFlow(introMs: number, onEnter: () => void) {
+export function useStartFlow(introMs: number, onEnter: () => void, onIdle?: () => void) {
   const [ready, setReady] = useState(prefersReducedMotion);
   const [leaving, setLeaving] = useState(false);
   const entered = useRef(false);
+  const idle = useRef(onIdle);
+  useEffect(() => {
+    idle.current = onIdle;
+  });
 
   useEffect(() => {
     if (ready) return;
     const timer = setTimeout(() => setReady(true), introMs);
     return () => clearTimeout(timer);
   }, [ready, introMs]);
+
+  useEffect(() => {
+    if (!ready) return;
+    let handle = 0;
+    const run = () => idle.current?.();
+    // Wait for the entrance animations to settle, then for an idle moment (Safari has no requestIdleCallback).
+    const timer = setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') handle = window.requestIdleCallback(run, { timeout: 1000 });
+      else run();
+    }, IDLE_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      if (handle) window.cancelIdleCallback(handle);
+    };
+  }, [ready]);
 
   const skip = () => setReady(true);
   const enter = () => {
