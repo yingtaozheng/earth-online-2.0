@@ -59,4 +59,5 @@ Before finishing a change, run `npm test` and `npm run build`. Both must pass. F
 - `.github/workflows/nightly.yml` runs `npm run nightly` every night (18:00 UTC).
 - `vite.config.ts` uses `base: './'` so the build works under GitHub Pages' `/<repo>/` path. Keep asset URLs relative (`./icon.svg`).
 - `.github/workflows/deploy.yml` runs tests and deploys `main` to GitHub Pages.
+- `.github/workflows/hostinger.yml` uploads `dist/` to Hostinger over FTPS on pushes to `main` (secrets `HOSTINGER_FTP_*`, optional variables `HOSTINGER_DIR`, `HOSTINGER_FTP_PROTOCOL`). It skips and passes while the secrets are missing. `public/.htaccess` (HTTPS redirect, caching) ships in `dist/` for Apache hosts.
 - `public/sw.js` is a minimal network-first service worker, registered in production only. Bump `CACHE` if caching behaviour changes.

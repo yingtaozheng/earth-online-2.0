@@ -1,0 +1,73 @@
+# Deploys the app to Hostinger over FTP(S) after the tests pass on main.
+#
+# One-time setup in GitHub: repo Settings → Secrets and variables → Actions.
+#   Secrets (Hostinger hPanel → Websites → Manage → Files → FTP Accounts):
+#     HOSTINGER_FTP_SERVER     e.g. ftp.yourdomain.com or the IP hPanel shows
+#     HOSTINGER_FTP_USERNAME   e.g. u123456789 or u123456789.yourdomain.com
+#     HOSTINGER_FTP_PASSWORD   the FTP account's password
+#   Variables (optional):
+#     HOSTINGER_DIR            folder on the server, ending in "/". Default: public_html/earth-online/
+#                              (the app is then at https://yourdomain.com/earth-online/).
+#                              Use public_html/ to serve it at the domain root, or the
+#                              subdomain's folder for e.g. https://earth.yourdomain.com/.
+#     HOSTINGER_FTP_PROTOCOL   ftps (default, encrypted) or ftp
+#
+# Until the secrets exist, this workflow skips the upload and passes.
+# The upload is a sync: it only adds, replaces and removes files it uploaded
+# itself (tracked in .ftp-deploy-sync-state.json on the server), so anything
+# else in the folder, such as an existing website, is left alone.
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostinger
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER }}
+    steps:
+      - name: Check Hostinger is configured
+        id: config
+        run: |
+          if [ -z "$FTP_SERVER" ]; then
+            echo "::notice::Hostinger secrets are not set, so nothing was uploaded. See the comment at the top of .github/workflows/hostinger.yml."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.config.outputs.ready == 'true'
+        run: npm ci
+      - if: steps.config.outputs.ready == 'true'
+        run: npm test
+      - if: steps.config.outputs.ready == 'true'
+        run: npm run build
+
+      - name: Upload dist/ to Hostinger
+        if: steps.config.outputs.ready == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          protocol: ${{ vars.HOSTINGER_FTP_PROTOCOL || 'ftps' }}
+          local-dir: ./dist/
+          server-dir: ${{ vars.HOSTINGER_DIR || 'public_html/earth-online/' }}

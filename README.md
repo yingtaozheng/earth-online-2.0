@@ -74,6 +74,29 @@ The full, editable rules are on the in-app **Rules** page.
 `.github/workflows/deploy.yml` runs the tests and deploys `main` to GitHub Pages on every push.
 One-time setup: **repo Settings → Pages → Source: GitHub Actions**. The app will then be at `https://<user>.github.io/<repo>/`.
 
+## Deploying to Hostinger (or any web host)
+
+The app is static files, so any host works. `.github/workflows/hostinger.yml` uploads the build to Hostinger
+over FTPS after every push to `main`, once it has the login details:
+
+1. In Hostinger **hPanel → Websites → Manage → Files → FTP Accounts**, note the FTP server, username and
+   password (or create an FTP account just for this).
+2. In GitHub, **repo Settings → Secrets and variables → Actions → New repository secret**, add
+   `HOSTINGER_FTP_SERVER`, `HOSTINGER_FTP_USERNAME` and `HOSTINGER_FTP_PASSWORD`.
+3. Optional, under the **Variables** tab: `HOSTINGER_DIR` picks the folder. The default `public_html/earth-online/`
+   puts the app at `https://yourdomain.com/earth-online/`; `public_html/` puts it at the domain root; a
+   subdomain's folder (create the subdomain in hPanel first) puts it at e.g. `https://earth.yourdomain.com/`.
+4. Run it from **Actions → Deploy to Hostinger → Run workflow**, or push to `main`.
+
+The upload only touches files it put there itself, so an existing website in the same folder is safe.
+`public/.htaccess` forces HTTPS and sets caching so updates show up right away.
+
+Without GitHub Actions: run `npm run build` and upload the contents of `dist/` (including the hidden `.htaccess`)
+with hPanel's File Manager.
+
+Each web address keeps its own save, so a character played on the GitHub Pages address does not appear on your
+Hostinger address. Move it with **Settings → Export backup** on the old address and **Import backup** on the new one.
+
 ## Your data
 
 Everything (stats, history, rules, tasks) is saved in your browser's local storage on each device. Use **Settings → Export backup** to save a JSON file, and **Import backup** to restore it or move to another device. The text of your week is sent to OpenAI only when you press **Send to Game Master**.
