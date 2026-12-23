@@ -15,6 +15,8 @@ export interface Skin {
   description: string;
   Start: ComponentType<StartProps>;
   Quit: ComponentType<QuitProps>;
+  /** Quitting: cut straight to the goodbye, or keep the game page on top and shrink it away once the Quit screen calls `onScene`. */
+  quitFromPage: 'cut' | 'zoom';
 }
 
 export const SKINS: Record<SkinId, Skin> = {
@@ -23,12 +25,14 @@ export const SKINS: Record<SkinId, Skin> = {
     description: 'A 3D Earth from low orbit. Continue dives into the planet through a flash.',
     Start: OrbitStart,
     Quit: OrbitQuit,
+    quitFromPage: 'zoom',
   },
   classic: {
     name: 'Classic',
     description: 'The game icon among the stars, with a short boot log.',
     Start: ClassicStart,
     Quit: ClassicQuit,
+    quitFromPage: 'cut',
   },
 };
 

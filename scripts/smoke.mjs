@@ -336,6 +336,11 @@ async function fullTour(browser, url, viewport, label, skin) {
   await page.getByRole('button', { name: 'Quit', exact: true }).click();
   const quit = page.locator(`${skin === 'orbit' ? '.orbit' : '.splash'}[data-screen=quit]`);
   await quit.waitFor({ timeout: 3000 }).catch(() => check(false, `goodbye screen is not the ${skin} skin`));
+  if (skin === 'orbit') {
+    // The game page stays on top, then shrinks away into the planet.
+    await shot(page, `${label}-quit-zoom`, 550);
+    await page.locator('.page.away').waitFor({ state: 'detached', timeout: 4000 }).catch(() => check(false, 'the game page never left the goodbye screen'));
+  }
   await page.getByText('Thank you for playing').waitFor();
   check(await page.locator(RETURN).isDisabled(), 'goodbye should play before the way back appears');
   await shot(page, `${label}-quit-early`, 2500);

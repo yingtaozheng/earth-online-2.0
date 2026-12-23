@@ -100,6 +100,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .app { max-width: 1040px; margin: 0 auto; padding: 0 16px 96px; }
+/* Quitting with the Orbit skin: the page is lifted over the goodbye screen, then shrinks into the
+   spot where Earth becomes a dot (OrbitQuit's PALE_DOT: 0.3, or 0.52 in portrait, shorter sides above
+   the middle). The scale curve follows the camera's 8 -> 0.045 pull-back (easeOut over 8.5 s) for its
+   first second, so page and planet move as one. Duration = PAGE_AWAY_MS in App.tsx. */
+.page.away {
+  position: fixed; inset: 0; z-index: 101; overflow: hidden; background: var(--bg);
+  transform-origin: 50% calc(50% - 0.3 * min(100vw, 100vh));
+}
+@media (max-aspect-ratio: 1/1) { .page.away { transform-origin: 50% calc(50% - 0.52 * min(100vw, 100vh)); } }
+.page.away > .app { margin-top: var(--page-scroll, 0); }
+.page.away.zooming { animation: page-away 1s linear forwards; will-change: transform, opacity; }
+@keyframes page-away {
+  0% { transform: scale(1); opacity: 1; }
+  25% { transform: scale(0.64); opacity: 1; }
+  50% { transform: scale(0.42); opacity: 0.75; }
+  75% { transform: scale(0.29); opacity: 0.35; }
+  100% { transform: scale(0.19); opacity: 0; }
+}
 
 /* ---------- header & nav ---------- */
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 16px 0 12px; }
@@ -514,8 +532,7 @@ button.link:hover { color: var(--text); }
 .orbit.leaving .orbit-center, .orbit.leaving .orbit-meta, .orbit.leaving .orbit-foot { animation: orbit-out 0.4s ease both; }
 .orbit.leaving .orbit-flash { animation: orbit-flash-in 0.8s ease-in both; }
 
-/* Goodbye: lift off through the flash, then the log, the thanks and the way back. */
-.orbit.quit .orbit-flash { animation: orbit-flash-out 1.8s ease-out both; }
+/* Goodbye: the game page shrinks into the planet (.page.away), then the log, the thanks and the way back. */
 .orbit-goodbye { padding: 30vh 16px 8vh; gap: 12px; }
 .orbit-log {
   list-style: none; margin: 0 0 14px; padding: 0; width: min(420px, 100%);
@@ -549,7 +566,6 @@ button.link:hover { color: var(--text); }
 @keyframes orbit-title { from { opacity: 0; transform: scale(1.06); } }
 @keyframes orbit-out { to { opacity: 0; } }
 @keyframes orbit-flash-in { 0%, 40% { opacity: 0; } 100% { opacity: 1; } }
-@keyframes orbit-flash-out { from { opacity: 1; } }
 @keyframes orbit-leave { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (max-width: 640px) {

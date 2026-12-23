@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { GameClock } from './components/GameClock';
 import { skinFor } from './components/skins';
+import { prefersReducedMotion } from './components/skins/shared';
 import { Toasts } from './components/Toasts';
 import { CharacterPage } from './pages/CharacterPage';
 import { CheckInPage } from './pages/CheckInPage';
@@ -20,6 +21,12 @@ const TABS = [
 ] as const;
 
 export type Tab = (typeof TABS)[number]['id'];
+
+/** How the game page leaves when quitting with a zooming skin. Matches `page-away` in styles.css. */
+type PageAway = 'held' | 'zooming' | 'gone';
+const PAGE_AWAY_MS = 1000;
+/** If the goodbye scene never reports in (e.g. a very slow start), zoom anyway after this long. */
+const SCENE_WAIT_MS = 1500;
 
 const tabFromHash = (): Tab => {
   const h = window.location.hash.slice(1);
@@ -61,19 +68,51 @@ export function App() {
     document.documentElement.classList.toggle('intro-up', covered);
   }, [covered]);
 
-  if (intro === 'quit') return <skin.Quit onReturn={() => setIntro('showing')} />;
+  // Quitting with a zooming skin keeps the page on top of the goodbye screen until the scene is
+  // drawn, then shrinks it away into the planet.
+  const [away, setAway] = useState<PageAway>('gone');
+  const [scrollAtQuit, setScrollAtQuit] = useState(0);
+  useEffect(() => {
+    if (away === 'gone') return;
+    const timer = setTimeout(() => setAway(away === 'held' ? 'zooming' : 'gone'), away === 'held' ? SCENE_WAIT_MS : PAGE_AWAY_MS);
+    return () => clearTimeout(timer);
+  }, [away]);
+
   const quit = () => {
+    setScrollAtQuit(window.scrollY);
+    setAway(skin.quitFromPage === 'zoom' && !prefersReducedMotion() ? 'held' : 'gone');
     setIntro('quit');
     setBuilt(false);
   };
+
+  const quitting = intro === 'quit';
+  const showShell = quitting ? away !== 'gone' : intro !== 'showing' || built;
+  // Same position in both trees below, so the page is not rebuilt when the goodbye screen appears.
+  const shell = showShell && (
+    <Shell
+      tab={tab}
+      go={go}
+      hidden={intro === 'showing' || quitting}
+      away={quitting ? away : undefined}
+      scroll={scrollAtQuit}
+      onQuit={quit}
+      onReplayIntro={() => setIntro('showing')}
+    />
+  );
+  if (quitting) {
+    return (
+      <>
+        <skin.Quit onReturn={() => setIntro('showing')} onScene={() => setAway((a) => (a === 'held' ? 'zooming' : a))} />
+        {shell}
+      </>
+    );
+  }
   return (
     <>
       {intro !== 'gone' && (
         <skin.Start onEnter={() => setIntro('leaving')} onDone={() => setIntro('gone')} onIdle={() => setBuilt(true)} />
       )}
-      {(intro !== 'showing' || built) && (
-        <Shell tab={tab} go={go} hidden={intro === 'showing'} onQuit={quit} onReplayIntro={() => setIntro('showing')} />
-      )}
+      {shell}
     </>
   );
 }
@@ -82,6 +121,8 @@ function Shell({
   tab,
   go,
   hidden,
+  away,
+  scroll,
   onQuit,
   onReplayIntro,
 }: {
@@ -89,45 +130,54 @@ function Shell({
   go: (tab: Tab) => void;
   /** Under the start screen: built and laid out, but out of reach of focus, clicks and screen readers. */
   hidden: boolean;
+  /** Quitting: the page lies on top of the goodbye screen ('held'), then shrinks away ('zooming'). */
+  away?: PageAway;
+  /** Scroll position when Quit was pressed, so the page does not jump when it is lifted off. */
+  scroll: number;
   onQuit: () => void;
   onReplayIntro: () => void;
 }) {
   return (
-    <div className="app" inert={hidden}>
-      <header className="topbar">
-        <div className="brand">
-          <img src="./icon.svg" alt="" />
-          <div>
-            EARTH ONLINE 2.0
-            <small>Level up your real life</small>
+    <div
+      className={away ? `page away ${away}` : 'page'}
+      style={away ? ({ '--page-scroll': `${-scroll}px` } as CSSProperties) : undefined}
+    >
+      <div className="app" inert={hidden}>
+        <header className="topbar">
+          <div className="brand">
+            <img src="./icon.svg" alt="" />
+            <div>
+              EARTH ONLINE 2.0
+              <small>Level up your real life</small>
+            </div>
           </div>
-        </div>
-        <GameClock />
-        <button className="btn quit-btn" onClick={onQuit} title="Quit Earth Online">
-          <span aria-hidden>⏻</span> Quit
-        </button>
-      </header>
-
-      <nav className="nav" aria-label="Main">
-        {TABS.map((t) => (
-          <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
-            <span className="icon" aria-hidden>
-              {t.icon}
-            </span>{' '}
-            {t.label}
+          <GameClock />
+          <button className="btn quit-btn" onClick={onQuit} title="Quit Earth Online">
+            <span aria-hidden>⏻</span> Quit
           </button>
-        ))}
-      </nav>
+        </header>
 
-      <main>
-        {tab === 'character' && <CharacterPage go={go} />}
-        {tab === 'checkin' && <CheckInPage go={go} />}
-        {tab === 'quests' && <QuestsPage go={go} />}
-        {tab === 'history' && <HistoryPage />}
-        {tab === 'rules' && <RulesPage />}
-        {tab === 'settings' && <SettingsPage onReplayIntro={onReplayIntro} onQuit={onQuit} />}
-      </main>
-      <Toasts />
+        <nav className="nav" aria-label="Main">
+          {TABS.map((t) => (
+            <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+              <span className="icon" aria-hidden>
+                {t.icon}
+              </span>{' '}
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        <main>
+          {tab === 'character' && <CharacterPage go={go} />}
+          {tab === 'checkin' && <CheckInPage go={go} />}
+          {tab === 'quests' && <QuestsPage go={go} />}
+          {tab === 'history' && <HistoryPage />}
+          {tab === 'rules' && <RulesPage />}
+          {tab === 'settings' && <SettingsPage onReplayIntro={onReplayIntro} onQuit={onQuit} />}
+        </main>
+        <Toasts />
+      </div>
     </div>
   );
 }

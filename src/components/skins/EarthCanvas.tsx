@@ -244,9 +244,25 @@ export function blend(a: EarthView, b: EarthView, t: number): EarthView {
   return { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, r };
 }
 
-export function EarthCanvas({ initial, ref }: { initial: EarthViewSpec; ref?: Ref<EarthHandle> }) {
+export function EarthCanvas({
+  initial,
+  onFirstFrame,
+  ref,
+}: {
+  initial: EarthViewSpec;
+  /** Runs once, when the planet first appears (or the flat stand-in does, without WebGL). */
+  onFirstFrame?: () => void;
+  ref?: Ref<EarthHandle>;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
+  const firstFrame = useRef(onFirstFrame);
+  useEffect(() => {
+    firstFrame.current = onFirstFrame;
+  });
+  useEffect(() => {
+    if (failed) firstFrame.current?.();
+  }, [failed]);
   // Camera state lives in a ref: it changes every frame and must not re-render React.
   const camera = useRef({
     from: null as EarthView | null,
@@ -390,6 +406,7 @@ export function EarthCanvas({ initial, ref }: { initial: EarthViewSpec; ref?: Re
         const c = camera.current;
         if (c.from && c.ms > 0) c.start = now;
         last = now;
+        firstFrame.current?.();
       }
       if (dayImage && !dayUploaded) {
         gl.activeTexture(gl.TEXTURE0);

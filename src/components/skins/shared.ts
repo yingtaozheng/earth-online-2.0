@@ -19,6 +19,11 @@ export interface StartProps {
 
 export interface QuitProps {
   onReturn: () => void;
+  /**
+   * The goodbye scene is on screen. Skins registered with `quitFromPage: 'zoom'` call this,
+   * and the game page, still lying on top, starts shrinking away into the scene.
+   */
+  onScene?: () => void;
 }
 
 /** How long after the intro ends `onIdle` may run. */

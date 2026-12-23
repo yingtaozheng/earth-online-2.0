@@ -6,13 +6,18 @@ import { GOODBYE_TITLE, goodbyeMessage, prefersReducedMotion, useQuitFlow, useSe
 const OUTRO_MS = 10000;
 const PULL_BACK_MS = 8500;
 
-/** Just above the surface, where the start screen's dive ended. */
-const LIFT_OFF: EarthViewSpec = { x: 1.2, y: -2, r: 4 };
-/** A pale blue dot above the goodbye text. */
-const PALE_DOT: EarthViewSpec = (aspect) => ({ x: 0, y: aspect >= 1 ? 0.3 : 0.52, r: 0.045 });
+/** Where the planet ends up: a pale blue dot above the goodbye text. */
+const dotCentre = (aspect: number) => ({ x: 0, y: aspect >= 1 ? 0.3 : 0.52 });
+const PALE_DOT: EarthViewSpec = (aspect) => ({ ...dotCentre(aspect), r: 0.045 });
+/**
+ * Close over the surface, centred on the same point, so the pull-back is a zoom about the spot
+ * that becomes the dot. The game page shrinks into that spot too (`.page.away` in styles.css,
+ * whose scale curve follows this 8 → 0.045 zoom over PULL_BACK_MS with easeOut).
+ */
+const LIFT_OFF: EarthViewSpec = (aspect) => ({ ...dotCentre(aspect), r: 8 });
 
-/** Orbit skin goodbye: the camera lifts off through a flash and leaves Earth behind as a small blue dot. */
-export function OrbitQuit({ onReturn }: QuitProps) {
+/** Orbit skin goodbye: the game page shrinks into the planet as the camera pulls back and leaves Earth behind as a small blue dot. */
+export function OrbitQuit({ onReturn, onScene }: QuitProps) {
   const session = useSessionSummary();
   const earth = useRef<EarthHandle>(null);
   const reduced = prefersReducedMotion();
@@ -24,7 +29,7 @@ export function OrbitQuit({ onReturn }: QuitProps) {
 
   return (
     <div className="orbit quit" data-screen="quit" role="dialog" aria-modal="true" aria-label="Goodbye">
-      <EarthCanvas ref={earth} initial={reduced ? PALE_DOT : LIFT_OFF} />
+      <EarthCanvas ref={earth} initial={reduced ? PALE_DOT : LIFT_OFF} onFirstFrame={onScene} />
 
       <div className="orbit-center orbit-goodbye">
         <ul className="orbit-log">
@@ -55,7 +60,6 @@ export function OrbitQuit({ onReturn }: QuitProps) {
         </div>
       </div>
 
-      <div className="orbit-flash" aria-hidden />
     </div>
   );
 }
