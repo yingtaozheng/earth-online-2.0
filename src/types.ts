@@ -111,10 +111,20 @@ export interface CheckIn {
 export const SKIN_IDS = ['orbit', 'classic'] as const;
 export type SkinId = (typeof SKIN_IDS)[number];
 
+/** Services that can play the Game Master (see lib/ai.ts). */
+export const AI_PROVIDER_IDS = ['openai', 'gemini', 'claude'] as const;
+export type AiProviderId = (typeof AI_PROVIDER_IDS)[number];
+
+/** Kept per device: the keys never leave it, in backups or otherwise. */
+export interface AiSettings {
+  provider: AiProviderId;
+  keys: Record<AiProviderId, string>;
+  models: Record<AiProviderId, string>;
+}
+
 export interface Settings {
   characterName: string;
-  openaiApiKey: string;
-  model: string;
+  ai: AiSettings;
   /** 0 = Sunday, 1 = Monday */
   weekStartsOn: 0 | 1;
   weeklyCapPerStat: number;

@@ -1,17 +1,14 @@
-// ChatGPT "Game Master": reads the weekly schedule, applies the rule book, and
-// asks yes/no follow-ups for stats it found no evidence about.
-//
-// Calls go straight from the browser to the OpenAI API with the player's own
-// API key (stored only in this device's localStorage).
+// The "Game Master": reads the weekly schedule, applies the rule book, and
+// asks yes/no follow-ups for stats it found no evidence about. Which AI plays
+// it is the player's choice (see ai.ts).
 
 import { STATS, STAT_LIST } from '../data/defaults';
 import type { FollowUpQuestion, GameState, QuestSuggestion, StatChange, StatDeltas, StatId, Task } from '../types';
 import { STAT_IDS } from '../types';
+import { AiError, activeAi } from './ai';
 import { uid } from './id';
 import { computeStats, formatDeltas, isTaskDone, nextStatGoal, statsWeakestFirst, sumDeltas } from './scoring';
 import { addWeeks, weekLabel as formatWeek } from './week';
-
-const API_BASE = 'https://api.openai.com/v1';
 
 export interface WeekAnalysis {
   summary: string;
@@ -117,32 +114,6 @@ My week:
 ${schedule.trim()}`;
 }
 
-export class OpenAIError extends Error {}
-
-async function request(apiKey: string, path: string, init?: RequestInit) {
-  if (!apiKey) throw new OpenAIError('Connect ChatGPT in Settings first (add your OpenAI API key).');
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        ...init?.headers,
-      },
-    });
-  } catch {
-    throw new OpenAIError('Could not reach OpenAI. Check your internet connection.');
-  }
-  const body = await res.json().catch(() => null);
-  if (!res.ok) {
-    const message = body?.error?.message ?? `${res.status} ${res.statusText}`;
-    if (res.status === 401) throw new OpenAIError(`Your API key was rejected: ${message}`);
-    throw new OpenAIError(message);
-  }
-  return body;
-}
-
 export async function analyzeWeek(
   state: GameState,
   schedule: string,
@@ -159,7 +130,7 @@ export async function analyzeWeek(
   return parseAnalysis(raw, new Set(state.tasks.map((t) => t.id)));
 }
 
-/** One structured-output chat call with the player's key and model. Returns parsed but still untrusted JSON. */
+/** Asks the player's chosen AI. Returns parsed but still untrusted JSON. */
 async function askGameMaster(
   state: GameState,
   system: string,
@@ -167,26 +138,13 @@ async function askGameMaster(
   schemaName: string,
   schema: object,
 ): Promise<unknown> {
-  const body = await request(state.settings.openaiApiKey, '/chat/completions', {
-    method: 'POST',
-    body: JSON.stringify({
-      model: state.settings.model,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-      response_format: {
-        type: 'json_schema',
-        json_schema: { name: schemaName, strict: true, schema },
-      },
-    }),
-  });
-  const message = body?.choices?.[0]?.message;
-  if (message?.refusal) throw new OpenAIError(`The Game Master declined: ${message.refusal}`);
+  const { provider, key, model } = activeAi(state.settings.ai);
+  if (!key) throw new AiError(`Connect ${provider.name} in Settings first (add your ${provider.company} API key).`);
+  const reply = await provider.complete(key, model, { system, user, schemaName, schema });
   try {
-    return JSON.parse(message?.content ?? '');
+    return JSON.parse(reply);
   } catch {
-    throw new OpenAIError('The Game Master replied in an unexpected format. Try again.');
+    throw new AiError('The Game Master replied in an unexpected format. Try again.');
   }
 }
 
@@ -369,14 +327,4 @@ export function parseQuestSuggestions(raw: unknown, existing: Pick<Task, 'title'
     if (out.length === MAX_SUGGESTIONS) break;
   }
   return out;
-}
-
-/** Used by Settings → "Test connection". Returns chat-capable model ids, newest-looking first. */
-export async function listModels(apiKey: string): Promise<string[]> {
-  const body = await request(apiKey, '/models');
-  const ids: string[] = (body?.data ?? []).map((m: { id: string }) => m.id);
-  return ids
-    .filter((id) => /^(gpt|o\d|chatgpt)/.test(id) && !/(audio|realtime|tts|transcribe|image|search|embedding)/.test(id))
-    .sort()
-    .reverse();
 }

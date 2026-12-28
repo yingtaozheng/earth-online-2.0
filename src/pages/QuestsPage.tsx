@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { DeltaChips, StatChip } from '../components/StatChip';
 import { STATS, STAT_LIST } from '../data/defaults';
 import { uid } from '../lib/id';
-import { OpenAIError, suggestQuests } from '../lib/openai';
+import { AiError, activeAi } from '../lib/ai';
+import { suggestQuests } from '../lib/gameMaster';
 import {
   achievementProgressFor,
   isTaskDone,
@@ -32,7 +33,8 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [empty, setEmpty] = useState(false);
-  const hasKey = Boolean(state.settings.openaiApiKey);
+  const ai = activeAi(state.settings.ai);
+  const hasKey = Boolean(ai.key);
   const weakest = statsWeakestFirst(stats).slice(0, 2);
 
   async function ask() {
@@ -44,7 +46,7 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
       dispatch({ type: 'setSuggestions', suggestions });
       setEmpty(suggestions.length === 0);
     } catch (e) {
-      setError(e instanceof OpenAIError ? e.message : `Something went wrong: ${String(e)}`);
+      setError(e instanceof AiError ? e.message : `Something went wrong: ${String(e)}`);
     } finally {
       setLoading(false);
     }
@@ -81,7 +83,7 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
             </button>
             {!hasKey && (
               <span className="small muted">
-                ChatGPT isn't connected yet.{' '}
+                {ai.provider.name} isn't connected yet.{' '}
                 <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => go('settings')}>
                   Connect it in Settings
                 </button>
