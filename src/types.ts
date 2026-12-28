@@ -145,4 +145,17 @@ export interface GameState {
   ledger: LedgerEvent[];
   checkins: CheckIn[];
   suggestions: QuestSuggestion[];
+  /** Set while this save is linked to an account. */
+  sync?: SyncLink;
+}
+
+/** What is stored in the cloud: the whole save, minus the AI choice and keys, which belong to the device. */
+export type CloudSave = Omit<GameState, 'settings' | 'sync'> & { settings: Omit<Settings, 'ai'> };
+
+/** Lives inside the save so that both are always written together: a base newer than its state would look like deletions. */
+export interface SyncLink {
+  userId: string;
+  /** Cloud version this device last saw, and what was in it. */
+  version: number;
+  base: CloudSave;
 }

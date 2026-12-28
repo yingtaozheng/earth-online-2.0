@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { AI_PROVIDERS, AiError, DEFAULT_PROVIDER } from '../lib/ai';
 import { normalizeState, toBackup } from '../lib/save';
 import { useGame } from '../state/store';
+import { cloudEnabled } from '../data/cloud';
+import { CloudSection } from './CloudSection';
 import { SKINS } from '../components/skins';
 import type { AiProviderId, Settings, SkinId } from '../types';
 import { AI_PROVIDER_IDS, SKIN_IDS } from '../types';
@@ -85,10 +87,14 @@ export function SettingsPage({ onReplayIntro, onQuit }: { onReplayIntro: () => v
         </div>
       </section>
 
+      {cloudEnabled && <CloudSection />}
+
       <DataSection />
 
       <p className="small muted">
-        Your data is saved in this browser only. Export a backup regularly — or see docs/IDEAS.md for cloud sync options.
+        {state.sync
+          ? 'Your data is saved in this browser and in your account. A backup now and then is still a good idea.'
+          : 'Your data is saved in this browser only. Export a backup regularly.'}
       </p>
     </div>
   );
@@ -231,6 +237,7 @@ function DataSection() {
   const { state, dispatch } = useGame();
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
+  const everywhere = state.sync ? ' and on your other synced devices' : '';
 
   function exportData() {
     const blob = new Blob([JSON.stringify(toBackup(state), null, 2)], { type: 'application/json' });
@@ -244,7 +251,7 @@ function DataSection() {
   async function importData(file: File) {
     try {
       const parsed = JSON.parse(await file.text());
-      if (!confirm('Replace all current data with this backup?')) return;
+      if (!confirm(`Replace all current data${everywhere} with this backup?`)) return;
       const next = normalizeState(parsed);
       next.settings.ai = state.settings.ai;
       dispatch({ type: 'replaceState', state: next });
@@ -278,7 +285,9 @@ function DataSection() {
         <button
           className="btn danger"
           onClick={() =>
-            confirm('Start a brand-new character? All stats, history, tasks and custom rules on this device will be erased.') &&
+            confirm(
+              `Start a brand-new character? All stats, history, tasks and custom rules on this device${everywhere} will be erased.`,
+            ) &&
             dispatch({ type: 'resetAll' })
           }
         >

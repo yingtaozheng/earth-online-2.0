@@ -9,18 +9,21 @@ import {
   levelInfo,
   totalXp,
 } from '../lib/scoring';
-import { alignWeeks, normalizeState } from '../lib/save';
+import { mergeSaves } from '../lib/merge';
+import { alignWeeks, normalizeState, toCloud } from '../lib/save';
 import { toWeekId } from '../lib/week';
 import type {
   Achievement,
   AiProviderId,
   CheckIn,
+  CloudSave,
   GameState,
   LedgerEvent,
   QuestSuggestion,
   Rule,
   Settings,
   StatId,
+  SyncLink,
   Task,
 } from '../types';
 
@@ -50,7 +53,13 @@ export type Action =
   | { type: 'adjustStat'; statId: StatId; delta: number; note: string }
   | { type: 'deleteEvent'; id: string }
   | { type: 'replaceState'; state: GameState }
-  | { type: 'resetAll' };
+  | { type: 'resetAll' }
+  /** Cloud sync (see sync.tsx). `mergeCloud` folds in what other devices did. */
+  | { type: 'mergeCloud'; userId: string; version: number; remote: CloudSave }
+  | { type: 'adoptCloud'; userId: string; version: number; remote: CloudSave }
+  /** The cloud holds `base`; anything this device has beyond that is still to be uploaded. */
+  | { type: 'linkCloud'; userId: string; version: number; base: CloudSave }
+  | { type: 'unlinkCloud' };
 
 const upsert = <T extends { id: string }>(list: T[], item: T) =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
@@ -207,10 +216,30 @@ export function reducer(state: GameState, action: Action): GameState {
       return { ...state, ledger: state.ledger.filter((e) => e.id !== action.id) };
 
     case 'replaceState':
-      return applyAutoAchievements(normalizeState(action.state), now);
+      return applyAutoAchievements({ ...normalizeState(action.state), sync: state.sync }, now);
     case 'resetAll':
-      return createInitialState();
+      return { ...createInitialState(), sync: state.sync };
+
+    case 'mergeCloud': {
+      const { userId, version, remote } = action;
+      const base = state.sync?.userId === userId ? state.sync.base : null;
+      return fromCloud(state, mergeSaves(base, toCloud(state), remote), { userId, version, base: remote }, now);
+    }
+    case 'adoptCloud': {
+      const { userId, version, remote } = action;
+      return fromCloud(state, remote, { userId, version, base: remote }, now);
+    }
+    case 'linkCloud':
+      return { ...state, sync: { userId: action.userId, version: action.version, base: action.base } };
+    case 'unlinkCloud':
+      return { ...state, sync: undefined };
   }
+}
+
+/** Swaps in a save from the cloud, keeping this device's AI choice and keys. */
+function fromCloud(state: GameState, save: CloudSave, sync: SyncLink, now: Date): GameState {
+  const next = normalizeState(save);
+  return applyAutoAchievements({ ...next, settings: { ...next.settings, ai: state.settings.ai }, sync }, now);
 }
 
 function loadState(): GameState {

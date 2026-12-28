@@ -1,5 +1,5 @@
 // Minimal offline support: network-first, falling back to the last cached copy.
-// Requests to other origins (e.g. the OpenAI API) are never cached.
+// Requests to other origins (the AI services, cloud sync) are never cached.
 const CACHE = 'earth-online-v1';
 
 self.addEventListener('install', () => self.skipWaiting());

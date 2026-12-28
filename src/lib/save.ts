@@ -6,7 +6,7 @@ import {
   STAT_MILESTONES,
   createInitialState,
 } from '../data/defaults';
-import type { AiSettings, GameState, SkinId } from '../types';
+import type { AiSettings, CloudSave, GameState, SkinId } from '../types';
 import { AI_PROVIDER_IDS, SKIN_IDS } from '../types';
 import { defaultAiSettings, isProviderId } from './ai';
 import { alignWeekId } from './week';
@@ -81,11 +81,17 @@ export function normalizeState(raw: unknown): GameState {
     ledger: Array.isArray(s.ledger) ? s.ledger : [],
     checkins: Array.isArray(s.checkins) ? s.checkins : [],
     suggestions: Array.isArray(s.suggestions) ? s.suggestions : [],
+    sync: s.sync?.userId && s.sync.base && Number.isInteger(s.sync.version) ? s.sync : undefined,
   });
 }
 
 /** What a backup file contains: everything except the API keys, so it is safe to store or share. */
 export function toBackup(state: GameState): GameState {
   const ai = { ...state.settings.ai, keys: defaultAiSettings().keys };
-  return { ...state, settings: { ...state.settings, ai } };
+  return { ...state, settings: { ...state.settings, ai }, sync: undefined };
+}
+
+/** What cloud sync uploads. The AI choice and keys stay on the device. */
+export function toCloud({ sync: _sync, settings: { ai: _ai, ...settings }, ...rest }: GameState): CloudSave {
+  return { ...rest, settings };
 }
