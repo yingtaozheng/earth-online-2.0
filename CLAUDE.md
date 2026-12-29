@@ -55,7 +55,15 @@ Before finishing a change, run `npm test` and `npm run build`. Both must pass. F
 
 ## Repo workflow
 
-- **Commit your own work before a turn ends**, with a message that says what changed and why (a short subject, then bullets for the separate changes). The owner does not want generic messages in the history. A **Stop hook** (`.claude/settings.json` → `scripts/auto-commit.sh`) commits whatever is still uncommitted and tries `git push -u origin HEAD`; treat it as a safety net, not as the way work gets committed.
+GitHub flow with semantic versioning. `main` is always what is live: every push to it deploys.
+
+- **Never commit to `main` directly.** Start each change on a branch from the latest `main`: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`, or `release/vX.Y.Z`. One topic per branch.
+- **Open a pull request into `main`** and fill in `.github/pull_request_template.md`. CI (`deploy.yml`'s build job) must pass. The owner reviews and merges; Claude merges only when asked to. Merge with **Squash and merge**: the PR title becomes the commit subject on `main`, so write it like a commit subject, and the PR number is appended.
+- **Keep a branch current by merging `main` into it**, not by rebasing a branch that is already pushed (no force pushes).
+- **CHANGELOG.md**: every PR with a change a player would notice adds a line under `## [Unreleased]` (Added / Changed / Fixed / Removed). Internal-only work (CI, docs for developers, refactors) needs none.
+- **Versions** follow semver: a fix is a patch (1.0.1), a new feature a minor (1.1.0), and anything that breaks existing saves or setup a major (2.0.0).
+- **Releasing**: a `release/vX.Y.Z` PR runs `npm version X.Y.Z --no-git-tag-version`, moves the Unreleased entries under `## [X.Y.Z] - <date>` and updates the compare links at the bottom. After it is merged, tag the merge commit `vX.Y.Z` and publish a GitHub release with that section as notes (GitHub → Releases → Draft a new release). Claude sessions cannot create tags or releases, so the owner does this step.
+- **Commit your own work before a turn ends**, with a message that says what changed and why (a short subject, then bullets for the separate changes). The owner does not want generic messages in the history. A **Stop hook** (`.claude/settings.json` → `scripts/auto-commit.sh`) commits whatever is still uncommitted and tries `git push -u origin HEAD`; treat it as a safety net, not as the way work gets committed. It does nothing on `main`.
 - `.github/workflows/nightly.yml` runs `npm run nightly` every night (18:00 UTC).
 - `vite.config.ts` uses `base: './'` so the build works under GitHub Pages' `/<repo>/` path. Keep asset URLs relative (`./icon.svg`).
 - `.github/workflows/deploy.yml` runs tests and deploys `main` to GitHub Pages.
