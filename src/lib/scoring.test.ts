@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../data/defaults';
 import { blend } from '../components/skins/EarthCanvas';
-import { normalizeState, reducer } from '../state/store';
+import { reducer } from '../state/store';
+import { normalizeState } from './save';
 import type { CheckIn, GameState, LedgerEvent } from '../types';
 import {
   applyAutoAchievements,

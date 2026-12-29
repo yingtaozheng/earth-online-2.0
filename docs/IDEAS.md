@@ -32,7 +32,7 @@ Tick the boxes (`[x]`) for what you want and add notes. Then ask Claude to "appl
 
 ### High value
 
-- [ ] **B1. Cloud sync between phone and laptop.** Right now each device has its own save. Options:
+- [x] **B1. Cloud sync between phone and laptop** (built, option b with Supabase and emailed codes; setup steps in the README). The options were:
   - (a) Auto-save your game data as a JSON file to a **private GitHub repo** through the GitHub API, which also gives a full version history of your life stats. This is the closest match to "GitHub with auto commit" applied to your *data*.
   - (b) A small backend (Supabase or Firebase) with real login. This also enables B2.
 - [ ] **B2. Real "Sign in with ChatGPT".** OpenAI started a *Sign in with ChatGPT* beta in July 2026, but only for launch partners (Notion, Vercel, GitLab…). When it opens to all developers, the API-key step can become a "Sign in with ChatGPT" button, possibly billed to your ChatGPT plan. Until then the API key is the only option for a personal app. A middle ground is your own backend holding the key behind your own login (needs B1b).
@@ -62,7 +62,7 @@ Tick the boxes (`[x]`) for what you want and add notes. Then ask Claude to "appl
 | Decision | Current choice | Change to |
 |---|---|---|
 | App platform | Web app (PWA), installable on phone and desktop | |
-| AI provider and model | OpenAI, `gpt-5-mini` default (changeable in Settings) | |
+| AI provider and model | OpenAI, `gpt-5-mini` default; Gemini and Claude selectable in Settings | |
 | Starting value of each stat | 10 | |
 | Weekly cap per stat | ±3 | |
 | Week starts on | Monday | |

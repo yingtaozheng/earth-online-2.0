@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { DeltaChips, StatChip } from '../components/StatChip';
 import { STATS, STAT_LIST } from '../data/defaults';
 import { uid } from '../lib/id';
-import { OpenAIError, analyzeWeek } from '../lib/openai';
+import { AiError, activeAi } from '../lib/ai';
+import { analyzeWeek } from '../lib/gameMaster';
 import { capDeltas, isTaskDone, sumDeltas } from '../lib/scoring';
 import { addWeeks, toWeekId, weekLabel } from '../lib/week';
 import { useGame } from '../state/store';
@@ -61,7 +62,8 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
   }, [schedule]);
 
   const existing = state.checkins.find((c) => c.weekId === weekId);
-  const hasKey = Boolean(state.settings.openaiApiKey);
+  const ai = activeAi(state.settings.ai);
+  const hasKey = Boolean(ai.key);
   const cap = state.settings.weeklyCapPerStat;
 
   // In manual mode the "changes" come from the rule counters.
@@ -100,7 +102,7 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
       setAnswers({});
       setStep('review');
     } catch (e) {
-      setError(e instanceof OpenAIError ? e.message : `Something went wrong: ${String(e)}`);
+      setError(e instanceof AiError ? e.message : `Something went wrong: ${String(e)}`);
     } finally {
       setLoading(false);
     }
@@ -374,7 +376,7 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
         </div>
         {!hasKey && (
           <p className="small muted" style={{ margin: 0 }}>
-            ChatGPT isn't connected yet.{' '}
+            {ai.provider.name} isn't connected yet.{' '}
             <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => go('settings')}>
               Connect it in Settings
             </button>{' '}

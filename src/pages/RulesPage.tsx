@@ -16,8 +16,8 @@ export function RulesPage() {
         <h2>How the game works</h2>
         <ul className="stack" style={{ gap: 6, paddingLeft: 20, margin: 0 }}>
           <li>
-            <strong>Weekly check-in.</strong> Once a week, send the Game Master (ChatGPT) your schedule. It applies the
-            rules below — e.g. 2 gym sessions → <span className="good">+2 STR</span>; no exercise all week →{' '}
+            <strong>Weekly check-in.</strong> Once a week, send the Game Master (the AI you picked in Settings) your
+            schedule. It applies the rules below — e.g. 2 gym sessions → <span className="good">+2 STR</span>; no exercise all week →{' '}
             <span className="bad">−1 STR</span>.
           </li>
           <li>

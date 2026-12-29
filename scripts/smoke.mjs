@@ -1,18 +1,21 @@
 // Browser smoke test: serves the production build and clicks through the whole
-// app in a real browser, with the OpenAI API mocked. Run with `npm run smoke`
+// app in a real browser, with the AI services and the sync server mocked. Run with `npm run smoke`
 // (after `npm run build`), or as part of `npm run nightly`.
 //
 //   SMOKE_BROWSER=chrome|msedge   browser channel (default: tries chrome, then msedge)
 //   SMOKE_SHOTS=<dir>             also save a screenshot of every screen there
 //   SMOKE_HEADED=1                watch it run
 
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { preview } from 'vite';
+import { build, preview } from 'vite';
 
 const SHOTS = process.env.SMOKE_SHOTS;
 const STORAGE_KEY = 'earth-online/v1';
+/** Not a real address: every request to it is answered by mockCloud. */
+const CLOUD_URL = 'https://smoke-cloud.example';
 const STAT_IDS = ['int', 'str', 'vit', 'cre', 'soc', 'dis'];
 
 // ---------- helpers ----------
@@ -116,8 +119,71 @@ const MOCK_QUESTS = {
   ],
 };
 
-async function newPage(browser, { save, viewport }) {
+/** Each AI service in its own request and reply format. Nothing leaves the machine. */
+async function mockOtherAis(context) {
+  const answer = (body) => JSON.stringify(JSON.stringify(body).includes('"quests"') ? MOCK_QUESTS : MOCK_ANALYSIS);
+  await context.route('https://generativelanguage.googleapis.com/**', async (route) => {
+    const request = route.request();
+    check(request.headers()['x-goog-api-key'] === 'gemini-smoke', 'Gemini call without the key header');
+    if (request.method() === 'GET') {
+      return route.fulfill({ json: { models: [{ name: 'models/gemini-smoke-model', supportedGenerationMethods: ['generateContent'] }] } });
+    }
+    const body = request.postDataJSON();
+    check(Boolean(body.generationConfig?.responseFormat?.text?.schema), 'Gemini call without a schema');
+    await route.fulfill({ json: { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: answer(body) }] } }] } });
+  });
+  await context.route('https://api.anthropic.com/**', async (route) => {
+    const request = route.request();
+    check(request.headers()['x-api-key'] === 'claude-smoke', 'Claude call without the key header');
+    if (request.method() === 'GET') return route.fulfill({ json: { data: [{ id: 'claude-smoke-model' }] } });
+    const body = request.postDataJSON();
+    check(Boolean(body.output_config?.format?.schema), 'Claude call without a schema');
+    await route.fulfill({ json: { stop_reason: 'end_turn', content: [{ type: 'text', text: answer(body) }] } });
+  });
+}
+
+/** A stand-in for Supabase: email codes plus one row, shared by every device that uses the same `db`. */
+async function mockCloud(context, db) {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  const user = { id: '00000000-0000-0000-0000-00000000000a', email: 'smoke@example.com', aud: 'authenticated' };
+  const part = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: user.id, exp })}.${part('sig')}`;
+  await context.route(`${CLOUD_URL}/**`, async (route) => {
+    const request = route.request();
+    const { pathname, searchParams } = new URL(request.url());
+    const reply = (json, status = 200) => route.fulfill({ status, headers: cors, json });
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (pathname.endsWith('/otp')) return reply({});
+    if (pathname.endsWith('/verify')) {
+      if (request.postDataJSON().token !== '123456') return reply({ code: 403, msg: 'Token has expired or is invalid' }, 403);
+      return reply({ access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user });
+    }
+    if (pathname.endsWith('/logout')) return route.fulfill({ status: 204, headers: cors });
+    if (pathname.endsWith('/rest/v1/saves')) {
+      check(request.headers().authorization === `Bearer ${token}`, 'save request without the session');
+      if (request.method() === 'GET') return reply(db.row ? [db.row] : []);
+      const text = request.postData();
+      check(!text.includes('smoke-secret'), 'an AI key was uploaded');
+      const body = JSON.parse(text);
+      db.writes++;
+      if (request.method() === 'POST') {
+        db.row = { data: body.data, version: body.version };
+        return route.fulfill({ status: 201, headers: cors });
+      }
+      if (searchParams.get('version') !== `eq.${db.row.version}`) return reply([]);
+      db.row = { data: body.data, version: body.version };
+      return reply([{ version: body.version }]);
+    }
+    check(false, `unexpected sync request ${request.method()} ${pathname}`);
+    await route.abort();
+  });
+}
+
+async function newPage(browser, { save, viewport, db }) {
   const context = await browser.newContext({ viewport });
+  await mockOtherAis(context);
+  if (db) await mockCloud(context, db);
   // Requests to OpenAI never leave the machine.
   await context.route('https://api.openai.com/**', async (route) => {
     const body = route.request().postDataJSON?.() ?? {};
@@ -153,7 +219,11 @@ async function noSideScroll(page, where) {
   check(overflow <= 1, `${where} scrolls sideways by ${overflow}px`);
 }
 
-const tab = (page, label) => page.locator('nav.nav button', { hasText: label }).click();
+async function tab(page, label) {
+  await page.locator('nav.nav button', { hasText: label }).click();
+  // Tabs follow the address bar, which updates a moment after the click.
+  await page.locator('nav.nav button[aria-current=page]', { hasText: label }).waitFor({ timeout: 3000 });
+}
 
 async function attributeValues(page) {
   await page.locator('.stat-btn').first().waitFor({ timeout: 5000 });
@@ -354,6 +424,158 @@ async function fullTour(browser, url, viewport, label, skin) {
   await page.context().close();
 }
 
+async function aiServices(browser, url) {
+  const page = await newPage(browser, { save: seededSave('classic'), viewport: { width: 390, height: 844 } });
+  await page.goto(url);
+  await enterGame(page);
+  const panel = page.locator('section', { hasText: 'Game Master AI' });
+
+  begin('AI services: an old save stays on ChatGPT with its key');
+  await tab(page, 'Settings');
+  check((await panel.getByRole('radio', { name: /^ChatGPT/ }).getAttribute('aria-checked')) === 'true', 'ChatGPT is not the default');
+  check(await panel.getByText('● Connected').isVisible(), 'the OpenAI key of an older save was lost');
+
+  for (const [name, key] of [['Gemini', 'gemini-smoke'], ['Claude', 'claude-smoke']]) {
+    begin(`AI services: connect ${name} and check in`);
+    await tab(page, 'Settings');
+    await panel.getByRole('radio', { name: new RegExp(`^${name}`) }).click();
+    check(await panel.getByText('○ Not connected').isVisible(), `${name} should start without a key`);
+    await tab(page, 'Check-in');
+    check(await page.getByText(`${name} isn't connected yet.`).isVisible(), `no hint that ${name} needs a key`);
+    await tab(page, 'Settings');
+    await panel.locator('input[type=password]').fill(key);
+    await panel.getByRole('button', { name: 'Connect', exact: true }).click();
+    await panel.getByText('1 models available').waitFor({ timeout: 3000 }).catch(() => check(false, `${name} did not connect`));
+    await noSideScroll(page, `settings with ${name}`);
+    await panel.scrollIntoViewIfNeeded();
+    await shot(page, `ai-${name.toLowerCase()}`);
+    await tab(page, 'Quests');
+    await page.getByRole('button', { name: /^Suggest/ }).click();
+    await page.locator('li.suggestion').first().waitFor({ timeout: 3000 }).catch(() => check(false, `no quests from ${name}`));
+    await tab(page, 'Check-in');
+    await page.locator('textarea').fill('Mon: gym');
+    await page.getByRole('button', { name: 'Send to Game Master' }).click();
+    await page.getByText('A sturdy week, adventurer.').waitFor({ timeout: 3000 }).catch(() => check(false, `no summary from ${name}`));
+  }
+
+  await page.context().close();
+}
+
+async function cloudSync(browser, url) {
+  const db = { row: null, writes: 0 };
+  const synced = (page) =>
+    page.locator('[data-sync=synced]').waitFor({ timeout: 6000 }).catch(() => check(false, 'never reached "Synced"'));
+  const signIn = async (page) => {
+    await tab(page, 'Settings');
+    await page.getByLabel('Email', { exact: true }).fill('smoke@example.com');
+    await page.getByRole('button', { name: 'Email me a code' }).click();
+    await page.getByLabel('Code', { exact: true }).fill('123456');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  };
+  const addTask = async (page, title) => {
+    await page.evaluate(([key, t]) => {
+      const s = JSON.parse(localStorage.getItem(key));
+      s.tasks.push({ id: `task-${t}`, title: t, statId: 'int', points: 1, repeat: 'weekly', createdAt: '' });
+      localStorage.setItem(key, JSON.stringify(s));
+    }, [STORAGE_KEY, title]);
+    await page.reload();
+    await enterGame(page);
+  };
+  const comeBack = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const cloudHas = async (test, message) => {
+    for (let i = 0; i < 40 && !(db.row && test(db.row.data)); i++) await new Promise((r) => setTimeout(r, 150));
+    check(Boolean(db.row && test(db.row.data)), message);
+  };
+
+  begin('sync: laptop signs in and uploads its save');
+  const save = seededSave('classic');
+  save.settings.openaiApiKey = 'sk-smoke-secret';
+  const laptop = await newPage(browser, { save, viewport: { width: 1280, height: 800 }, db });
+  await laptop.goto(url);
+  await enterGame(laptop);
+  await signIn(laptop);
+  await synced(laptop);
+  await cloudHas((d) => d.settings.characterName === 'Smoke Tester', 'the save was not uploaded');
+  await laptop.locator('[data-sync]').scrollIntoViewIfNeeded();
+  await shot(laptop, 'sync-laptop');
+
+  begin('sync: a new phone gets the character');
+  const phone = await newPage(browser, { viewport: { width: 390, height: 844 }, db });
+  await phone.goto(url);
+  await enterGame(phone);
+  await tab(phone, 'Settings');
+  await phone.locator('[data-sync]').scrollIntoViewIfNeeded();
+  await shot(phone, 'sync-phone-signed-out');
+  await signIn(phone);
+  await synced(phone);
+  await noSideScroll(phone, 'settings with sync');
+  await tab(phone, 'Character');
+  check((await phone.locator('h1').first().textContent())?.includes('Smoke Tester'), 'the character did not arrive');
+  check((await phone.locator('.toast').count()) === 0, 'progress from another device was announced as new');
+  await tab(laptop, 'Character');
+  check((await attributeValues(phone)).join() === (await attributeValues(laptop)).join(), 'the devices show different stats');
+
+  begin('sync: changes on both devices are combined');
+  await addTask(laptop, 'laptop-task');
+  await cloudHas((d) => d.tasks.some((t) => t.title === 'laptop-task'), 'the laptop change was not uploaded');
+  await addTask(phone, 'phone-task');
+  const both = (d) => ['laptop-task', 'phone-task'].every((x) => d.tasks.some((t) => t.title === x));
+  await cloudHas(both, 'the cloud save lost one of the changes');
+  await comeBack(laptop);
+  await tab(laptop, 'Quests');
+  for (const title of ['laptop-task', 'phone-task']) {
+    await laptop.locator('li.task', { hasText: title }).waitFor({ timeout: 4000 }).catch(() => check(false, `laptop is missing ${title}`));
+  }
+
+  begin('sync: devices settle instead of uploading back and forth');
+  await comeBack(phone);
+  await phone.waitForTimeout(2000);
+  const writes = db.writes;
+  for (const page of [laptop, phone, laptop]) {
+    await comeBack(page);
+    await page.waitForTimeout(1500);
+  }
+  check(db.writes === writes, `${db.writes - writes} uploads with nothing changed`);
+
+  begin('sync: signing out keeps the character here');
+  await tab(phone, 'Settings');
+  await phone.getByRole('button', { name: 'Sign out' }).click();
+  await phone.locator('[data-sync=signed-out]').waitFor({ timeout: 3000 }).catch(() => check(false, 'did not sign out'));
+  await phone.reload();
+  await enterGame(phone);
+  await tab(phone, 'Quests');
+  await phone.locator('li.task', { hasText: 'phone-task' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'signing out lost data'));
+
+  begin('sync: a device with its own character asks before touching anything');
+  await addTask(phone, 'while-signed-out');
+  await signIn(phone);
+  await phone.locator('[data-sync=choose]').waitFor({ timeout: 4000 }).catch(() => check(false, 'no question asked'));
+  await noSideScroll(phone, 'sync question');
+  await phone.locator('[data-sync]').scrollIntoViewIfNeeded();
+  await shot(phone, 'sync-choice');
+  check(!db.row.data.tasks.some((t) => t.title === 'while-signed-out'), 'uploaded before the player answered');
+  await phone.getByRole('button', { name: 'Merge both' }).click();
+  await cloudHas((d) => both(d) && d.tasks.some((t) => t.title === 'while-signed-out'), 'merging lost something');
+  await laptop.context().close();
+  await phone.context().close();
+}
+
+/** dist/ may have no sync project configured, so sync is tested on a separate build pointed at the mock. */
+async function withCloudBuild(run) {
+  const outDir = mkdtempSync(join(tmpdir(), 'earth-smoke-'));
+  process.env.VITE_SUPABASE_URL = CLOUD_URL;
+  process.env.VITE_SUPABASE_KEY = 'sb_publishable_smoke';
+  let server;
+  try {
+    await build({ build: { outDir, emptyOutDir: true }, logLevel: 'error' });
+    server = await preview({ build: { outDir }, preview: { port: 4327, strictPort: false, open: false }, logLevel: 'error' });
+    await run(server.resolvedUrls?.local?.[0] ?? 'http://localhost:4327/');
+  } finally {
+    if (server) await new Promise((resolve) => server.httpServer.close(resolve));
+    rmSync(outDir, { recursive: true, force: true });
+  }
+}
+
 // ---------- run ----------
 
 const server = await preview({ preview: { port: 4317, strictPort: false, open: false }, logLevel: 'error' });
@@ -364,6 +586,8 @@ try {
   await freshStart(browser, url);
   await fullTour(browser, url, { width: 1280, height: 800 }, 'desktop', 'orbit');
   await fullTour(browser, url, { width: 390, height: 844 }, 'phone', 'classic');
+  await aiServices(browser, url);
+  await withCloudBuild((cloudUrl) => cloudSync(browser, cloudUrl));
 } catch (e) {
   failures.push(`${step}: ${e?.message ?? e}`);
 } finally {

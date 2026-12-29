@@ -4,7 +4,7 @@ Guide for Claude Code working in this repository.
 
 ## What this is
 
-Earth Online 2.0: a personal RPG-style weekly life tracker. React 19 + TypeScript 7 + Vite 8 single-page PWA, with no backend. All data lives in `localStorage` (`earth-online/v1`). ChatGPT (the "Game Master") is called directly from the browser with the user's own OpenAI API key.
+Earth Online 2.0: a personal RPG-style weekly life tracker. React 19 + TypeScript 7 + Vite 8 single-page PWA. The save lives in `localStorage` (`earth-online/v1`) and optionally syncs to Supabase. The "Game Master" (ChatGPT by default, or Gemini or Claude) is called directly from the browser with the user's own API key.
 
 Product context and the feature backlog: `README.md`, `docs/IDEAS.md`.
 
@@ -15,7 +15,7 @@ npm run dev        # dev server
 npm test           # vitest (src/**/*.test.ts)
 npm run typecheck  # tsc
 npm run build      # tsc + vite build → dist/
-npm run smoke      # scripts/smoke.mjs: real-browser click-through of dist/ (needs Chrome or Edge, OpenAI mocked)
+npm run smoke      # scripts/smoke.mjs: real-browser click-through of dist/ (needs Chrome or Edge, AIs and Supabase mocked)
 npm run nightly    # scripts/nightly.mjs: typecheck + tests + build + smoke + secret scan + audit
 npm run save       # scripts/auto-commit.sh (commit all + push)
 ```
@@ -39,8 +39,9 @@ Before finishing a change, run `npm test` and `npm run build`. Both must pass. F
 - **Character page stays minimal**: stat cards show name, value, weekly change and bar only. Description, next milestone, rules and manual adjust live in the `StatDetail` modal (`components/Modal.tsx`, a native `<dialog>`). Put new detail there, not on the card.
 - **History chart** plots `withStartPoint(weeklySeries(...))`: end-of-week values plus the base stats as a "Start" point, otherwise first-week changes are invisible.
 - **The reducer** (`state/store.tsx`) holds all state transitions. Pages dispatch actions and never mutate state. Keep scoring logic in `lib/scoring.ts` as pure functions with tests.
-- **OpenAI** (`lib/openai.ts`): Chat Completions with `response_format: json_schema` (strict). The model output always goes through `parseAnalysis`, which drops unknown stats and task ids and clamps numbers. Never trust raw model output. The system prompt is built from the live rule book, so rule edits change the Game Master's behaviour.
-- **API key**: stored only in `settings.openaiApiKey`. Never log it, and keep it out of exports (`exportData` blanks it).
+- **Game Master**: `lib/gameMaster.ts` builds the prompts and validates replies; `lib/ai.ts` has one adapter per service (OpenAI Chat Completions, Gemini `generateContent`, Claude Messages), all with JSON-schema output. The model output always goes through `parseAnalysis`, which drops unknown stats and task ids and clamps numbers. Never trust raw model output. The system prompt is built from the live rule book, so rule edits change the Game Master's behaviour. To add a service: extend `AI_PROVIDER_IDS` and `AI_PROVIDERS`, and mock it in the smoke test.
+- **API keys**: stored only in `settings.ai.keys`, one per service. Never log them. `toBackup` and `toCloud` (`lib/save.ts`) strip them; anything that leaves the device must go through one of the two. `settings.ai` (choice, keys, models) belongs to the device and is not synced.
+- **Cloud sync** is off until `data/cloud.ts` has a Supabase URL and publishable key. The local save is always what the game runs on. `state.sync` is `{ userId, version, base }`, where `base` is the cloud save this device last saw; it lives inside the save so both are written in one `setItem` (a base newer than its state would look like deletions and erase data). `state/sync.tsx` decides when to pull and push, the reducer (`mergeCloud`, `adoptCloud`, `linkCloud`) does the work, and `mergeSaves` (`lib/merge.ts`) is a pure three-way merge. Pushes only succeed on top of the version last read. Merging must settle: merging an already merged save has to return it unchanged, or devices upload back and forth forever. New top-level fields in `GameState` must be added to `mergeSaves`. Compare saves with `sameJson`, never `JSON.stringify` (Postgres reorders keys). Table and access rules: `supabase/schema.sql`.
 
 ## Stats & colors
 

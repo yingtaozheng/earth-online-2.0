@@ -7,7 +7,7 @@ import {
   buildUserPrompt,
   parseAnalysis,
   parseQuestSuggestions,
-} from './openai';
+} from './gameMaster';
 
 describe('parseAnalysis', () => {
   it('keeps valid changes and drops malformed ones', () => {

@@ -2,9 +2,9 @@
 
 **Level up your real life, one week at a time.**
 
-Earth Online is an RPG where the game world is your actual life. Your character has six attributes — Strength, Intelligence, Social, Vitality, Discipline and Creativity. Once a week you tell the **Game Master** (ChatGPT) what you did, and it updates your character by the rules: two gym sessions → +2 Strength; no exercise all week → −1 Strength. If you forget to mention something, the Game Master asks you a yes/no question instead of guessing.
+Earth Online is an RPG where the game world is your actual life. Your character has six attributes — Strength, Intelligence, Social, Vitality, Discipline and Creativity. Once a week you tell the **Game Master** (ChatGPT, Gemini or Claude) what you did, and it updates your character by the rules: two gym sessions → +2 Strength; no exercise all week → −1 Strength. If you forget to mention something, the Game Master asks you a yes/no question instead of guessing.
 
-It's an installable web app (PWA) that works on phone and desktop, keeps your data on your device, and runs offline. ChatGPT is needed only for the automatic scoring.
+It's an installable web app (PWA) that works on phone and desktop, keeps your data on your device, and runs offline. The AI is needed only for the automatic scoring.
 
 ## Features
 
@@ -16,13 +16,13 @@ It's an installable web app (PWA) that works on phone and desktop, keeps your da
 | 📜 **Quests** | Quests suggested by the Game Master from your recent weeks and weakest stats, your tasks (weekly or one-time), and achievements, including milestones at 15, 20 and 30 for each stat and for all six together |
 | 📈 **History** | Stat chart from your starting stats to now, with a hover tooltip and table view, every weekly check-in (with undo), and a full adventure log |
 | 📖 **Rules** | How the game works, plus the editable rule book the Game Master follows |
-| ⚙️ **Settings** | Connect ChatGPT, character name, week start, weekly cap, theme, start/goodbye skin, backup export/import |
+| ⚙️ **Settings** | Pick and connect the AI, sync between devices, character name, week start, weekly cap, theme, start/goodbye skin, backup export/import |
 
 The header shows a **real-time game clock**: live time, day count, and a countdown to the weekly reset.
 
 ## Quick start
 
-Requires [Node.js](https://nodejs.org/) 20 or newer.
+Requires [Node.js](https://nodejs.org/) 22.12 or newer.
 
 ```bash
 npm install
@@ -35,7 +35,7 @@ Other commands:
 npm test           # unit tests (Vitest)
 npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build
-npm run smoke      # click through the built app in a real browser (Chrome or Edge), OpenAI mocked
+npm run smoke      # click through the built app in a real browser (Chrome or Edge), AIs and sync mocked
 npm run nightly    # everything: type check, tests, build, smoke test, secret scan, npm audit
 npm run save       # commit everything and push (same script the auto-commit hook uses)
 ```
@@ -44,15 +44,40 @@ npm run save       # commit everything and push (same script the auto-commit hoo
 screenshot of every screen, or `SMOKE_HEADED=1` to watch it run. `.github/workflows/nightly.yml` runs
 `npm run nightly` every night and uploads the screenshots.
 
-## Connecting ChatGPT
+## Connecting an AI
 
-1. Create an API key at [platform.openai.com/api-keys](https://platform.openai.com/api-keys).
-2. In the app, go to **Settings → ChatGPT Game Master**, paste the key and press **Connect**.
-3. Optionally pick a model. The default is `gpt-5-mini`, and **Test connection** lists every model your key can use.
+The Game Master can be **ChatGPT** (the default), **Gemini** or **Claude**. In **Settings → Game Master AI**, pick one,
+paste an API key and press **Connect**:
 
-The key is stored only in your browser's local storage and is sent only to OpenAI. Backups never include it. API usage is billed by OpenAI separately from a ChatGPT Plus subscription; a weekly check-in costs a fraction of a cent.
+| AI | Get a key | Default model |
+|---|---|---|
+| ChatGPT | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `gpt-5-mini` |
+| Gemini | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `gemini-3.8-flash` |
+| Claude | [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys) | `claude-haiku-5-5` |
+
+Each AI remembers its own key and model, so you can switch back and forth. **Test connection** lists the models your key
+can use. Keys are stored only in your browser and sent only to the company they belong to. Backups and cloud sync never
+include them. API usage is billed separately from any ChatGPT, Gemini or Claude subscription.
 
 > "Sign in with ChatGPT" (OAuth) is currently a partner-only beta at OpenAI, so personal apps can't use it yet. See [docs/IDEAS.md](docs/IDEAS.md) for the upgrade path.
+
+## Sync between devices
+
+Players sign in with an emailed code in **Settings → Sync between devices**, and the same character follows them to every
+device. The game still runs from the local save, so it works offline; changes made on two devices are merged. The section
+only appears once the app is connected to a [Supabase](https://supabase.com) project:
+
+1. Create a Supabase project. In **SQL Editor**, paste [`supabase/schema.sql`](supabase/schema.sql) and run it.
+2. In **Authentication → Emails**, edit both the **Magic link or OTP** and the **Confirm sign up** templates so they show
+   the code, e.g. `Your Earth Online code: {{ .Token }}`. The originals contain only a link, which the app does not use.
+3. To let anyone sign in, set up **custom SMTP** in the same place. Supabase's built-in sender only delivers to your
+   project's own team members, a couple of emails per hour, which is enough to try it yourself.
+4. Copy the project URL and the **publishable** key (`sb_publishable_…`) into `src/data/cloud.ts`, commit and deploy.
+   Both are public by design. Never use a secret or `service_role` key there.
+
+Free Supabase projects are paused after about a week with little activity. Nothing is lost, but sync stops until you
+restore the project in the dashboard. As the project's owner you can read what players store, including their check-in
+text; the app tells them so.
 
 ## How scoring works
 
@@ -99,7 +124,7 @@ Hostinger address. Move it with **Settings → Export backup** on the old addres
 
 ## Your data
 
-Everything (stats, history, rules, tasks) is saved in your browser's local storage on each device. Use **Settings → Export backup** to save a JSON file, and **Import backup** to restore it or move to another device. The text of your week is sent to OpenAI only when you press **Send to Game Master**.
+Everything (stats, history, rules, tasks) is saved in your browser's local storage on each device, and in your account if you turn on sync. Use **Settings → Export backup** to save a JSON file, and **Import backup** to restore it or move to another device. The text of your week is sent to the AI you picked only when you press **Send to Game Master** or ask for quests.
 
 ## Project structure
 
@@ -108,12 +133,19 @@ src/
   types.ts              data model
   data/defaults.ts      stats, default rules, tasks, achievements
   lib/scoring.ts        stats, XP/levels, streaks, achievements, weekly history (pure functions)
-  lib/openai.ts         Game Master prompt, API calls, response validation
+  lib/gameMaster.ts     Game Master prompts and response validation
+  lib/ai.ts             ChatGPT, Gemini and Claude: one adapter each
+  lib/save.ts           loading old saves, backups, what may be uploaded
+  lib/merge.ts          combining the saves of two devices
+  lib/cloud.ts          Supabase sign-in and save storage
+  data/cloud.ts         which Supabase project to use (empty = no sync)
   lib/week.ts           week ids, countdown formatting
   state/store.tsx       reducer + localStorage persistence
+  state/sync.tsx        when to pull and push
   pages/                one file per tab
   components/           game clock, stat chips, history chart, modal, level guide, toasts
   components/skins/     start & goodbye screens: Orbit (WebGL Earth) and Classic
+supabase/schema.sql     database table and access rules for sync
 public/earth.jpg        Earth texture for the Orbit skin
 scripts/smoke.mjs       browser smoke test
 scripts/nightly.mjs     nightly check (runs everything)

@@ -16,19 +16,20 @@ let nextId = 1;
 /**
  * Announces level-ups and newly unlocked achievements. It compares each state
  * with the one before it, so whatever was already unlocked when the app opened
- * stays quiet.
+ * stays quiet, and so does anything that arrives from another device.
  */
 export function Toasts() {
   const { state } = useGame();
   const { level } = useCharacter();
-  const seen = useRef<{ level: number; unlocked: Set<string> } | null>(null);
+  const seen = useRef<{ level: number; unlocked: Set<string>; cloudVersion?: number } | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   useEffect(() => {
     const unlocked = unlockedAchievementIds(state.ledger);
     const before = seen.current;
-    seen.current = { level, unlocked };
-    if (!before) return;
+    const cloudVersion = state.sync?.version;
+    seen.current = { level, unlocked, cloudVersion };
+    if (!before || before.cloudVersion !== cloudVersion) return;
 
     const fresh: Toast[] = [];
     if (level > before.level) {
@@ -44,7 +45,7 @@ export function Toasts() {
     setToasts((list) => [...list, ...shown].slice(-MAX_AT_ONCE));
     const ids = new Set(shown.map((t) => t.id));
     setTimeout(() => setToasts((list) => list.filter((t) => !ids.has(t.id))), SHOW_MS);
-  }, [state.ledger, state.achievements, level]);
+  }, [state.ledger, state.achievements, state.sync, level]);
 
   if (toasts.length === 0) return null;
   return (

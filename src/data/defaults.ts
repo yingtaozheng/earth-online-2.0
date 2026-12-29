@@ -1,5 +1,6 @@
 import type { Achievement, GameState, Rule, StatDef, StatId, StatValues, Task } from '../types';
 import { STAT_IDS } from '../types';
+import { defaultAiSettings } from '../lib/ai';
 
 // Order matches STAT_IDS, which is also the chart color-slot order.
 export const STATS: Record<StatId, StatDef> = {
@@ -221,16 +222,13 @@ export const DEFAULT_ACHIEVEMENTS: Achievement[] = [
   },
 ];
 
-export const DEFAULT_MODEL = 'gpt-5-mini';
-
 export function createInitialState(): GameState {
   return {
     version: 1,
     seed: SEED_VERSION,
     settings: {
       characterName: 'Player One',
-      openaiApiKey: '',
-      model: DEFAULT_MODEL,
+      ai: defaultAiSettings(),
       weekStartsOn: 1,
       weeklyCapPerStat: 3,
       theme: 'auto',

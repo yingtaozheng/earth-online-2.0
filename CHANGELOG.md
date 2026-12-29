@@ -7,6 +7,16 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- Choose the Game Master's AI in Settings: ChatGPT (default), Gemini or Claude. Each keeps its own API key and model.
+- Sync between phone and computer: sign in with an emailed code and the same character follows you. Works offline and
+  merges changes made on two devices. Needs a Supabase project (setup steps in the README).
+
+### Changed
+
+- An existing OpenAI key and model carry over to the new AI settings. Backups now leave out every AI key.
+
 ## [1.0.0] - 2026-12-29
 
 First numbered release: the app as it has been running on `main`.

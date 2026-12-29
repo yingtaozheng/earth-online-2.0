@@ -1,11 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
-import {
-  DEFAULT_RULES,
-  SEED1_MILESTONE_IDS,
-  SEED_VERSION,
-  STAT_MILESTONES,
-  createInitialState,
-} from '../data/defaults';
+import { DEFAULT_RULES, createInitialState } from '../data/defaults';
 import { uid } from '../lib/id';
 import {
   achievementEvent,
@@ -15,20 +9,23 @@ import {
   levelInfo,
   totalXp,
 } from '../lib/scoring';
-import { alignWeekId, toWeekId } from '../lib/week';
+import { mergeSaves } from '../lib/merge';
+import { alignWeeks, normalizeState, toCloud } from '../lib/save';
+import { toWeekId } from '../lib/week';
 import type {
   Achievement,
+  AiProviderId,
   CheckIn,
+  CloudSave,
   GameState,
   LedgerEvent,
   QuestSuggestion,
   Rule,
   Settings,
-  SkinId,
   StatId,
+  SyncLink,
   Task,
 } from '../types';
-import { SKIN_IDS } from '../types';
 
 const STORAGE_KEY = 'earth-online/v1';
 
@@ -50,10 +47,19 @@ export type Action =
   | { type: 'deleteRule'; id: string }
   | { type: 'resetRules' }
   | { type: 'updateSettings'; patch: Partial<Settings> }
+  | { type: 'chooseAi'; provider: AiProviderId }
+  /** Key or model for one service. Separate from updateSettings so a slow connection test cannot undo newer choices. */
+  | { type: 'updateAi'; provider: AiProviderId; key?: string; model?: string }
   | { type: 'adjustStat'; statId: StatId; delta: number; note: string }
   | { type: 'deleteEvent'; id: string }
   | { type: 'replaceState'; state: GameState }
-  | { type: 'resetAll' };
+  | { type: 'resetAll' }
+  /** Cloud sync (see sync.tsx). `mergeCloud` folds in what other devices did. */
+  | { type: 'mergeCloud'; userId: string; version: number; remote: CloudSave }
+  | { type: 'adoptCloud'; userId: string; version: number; remote: CloudSave }
+  /** The cloud holds `base`; anything this device has beyond that is still to be uploaded. */
+  | { type: 'linkCloud'; userId: string; version: number; base: CloudSave }
+  | { type: 'unlinkCloud' };
 
 const upsert = <T extends { id: string }>(list: T[], item: T) =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
@@ -174,6 +180,20 @@ export function reducer(state: GameState, action: Action): GameState {
     case 'updateSettings':
       return alignWeeks({ ...state, settings: { ...state.settings, ...action.patch } });
 
+    case 'chooseAi':
+      return { ...state, settings: { ...state.settings, ai: { ...state.settings.ai, provider: action.provider } } };
+    case 'updateAi': {
+      const { ai } = state.settings;
+      const { provider, key = ai.keys[provider], model = ai.models[provider] } = action;
+      return {
+        ...state,
+        settings: {
+          ...state.settings,
+          ai: { ...ai, keys: { ...ai.keys, [provider]: key }, models: { ...ai.models, [provider]: model } },
+        },
+      };
+    }
+
     case 'adjustStat':
       return applyAutoAchievements(
         {
@@ -196,54 +216,30 @@ export function reducer(state: GameState, action: Action): GameState {
       return { ...state, ledger: state.ledger.filter((e) => e.id !== action.id) };
 
     case 'replaceState':
-      return applyAutoAchievements(normalizeState(action.state), now);
+      return applyAutoAchievements({ ...normalizeState(action.state), sync: state.sync }, now);
     case 'resetAll':
-      return createInitialState();
+      return { ...createInitialState(), sync: state.sync };
+
+    case 'mergeCloud': {
+      const { userId, version, remote } = action;
+      const base = state.sync?.userId === userId ? state.sync.base : null;
+      return fromCloud(state, mergeSaves(base, toCloud(state), remote), { userId, version, base: remote }, now);
+    }
+    case 'adoptCloud': {
+      const { userId, version, remote } = action;
+      return fromCloud(state, remote, { userId, version, base: remote }, now);
+    }
+    case 'linkCloud':
+      return { ...state, sync: { userId: action.userId, version: action.version, base: action.base } };
+    case 'unlinkCloud':
+      return { ...state, sync: undefined };
   }
 }
 
-/**
- * Week ids only match when they share a first day. After the "week starts on"
- * setting changes, this moves every stored id onto the new grid so that weekly
- * totals, streaks and the history chart keep finding their events.
- */
-export function alignWeeks(state: GameState): GameState {
-  const start = state.settings.weekStartsOn;
-  const off = (weekId: string) => alignWeekId(weekId, start) !== weekId;
-  if (!state.ledger.some((e) => off(e.weekId)) && !state.checkins.some((c) => off(c.weekId))) return state;
-  return {
-    ...state,
-    ledger: state.ledger.map((e) => ({ ...e, weekId: alignWeekId(e.weekId, start) })),
-    checkins: state.checkins.map((c) => ({ ...c, weekId: alignWeekId(c.weekId, start) })),
-  };
-}
-
-/** Fills in anything missing from older or hand-edited save files. */
-export function normalizeState(raw: unknown): GameState {
-  const fresh = createInitialState();
-  if (!raw || typeof raw !== 'object') return fresh;
-  const s = raw as Partial<GameState>;
-  let achievements = Array.isArray(s.achievements) ? s.achievements : fresh.achievements;
-  // Seed 2 added the stat milestones. Older saves receive them once, so deleting one afterwards sticks.
-  if ((s.seed ?? 1) < 2) {
-    const have = new Set(achievements.map((a) => a.id));
-    achievements = [
-      ...achievements,
-      ...STAT_MILESTONES.filter((a) => !have.has(a.id) && !SEED1_MILESTONE_IDS.includes(a.id)),
-    ];
-  }
-  return alignWeeks({
-    version: 1,
-    seed: SEED_VERSION,
-    settings: { ...fresh.settings, ...s.settings, skin: SKIN_IDS.includes(s.settings?.skin as SkinId) ? s.settings!.skin : fresh.settings.skin },
-    baseStats: { ...fresh.baseStats, ...s.baseStats },
-    rules: Array.isArray(s.rules) ? s.rules : fresh.rules,
-    tasks: Array.isArray(s.tasks) ? s.tasks : fresh.tasks,
-    achievements,
-    ledger: Array.isArray(s.ledger) ? s.ledger : [],
-    checkins: Array.isArray(s.checkins) ? s.checkins : [],
-    suggestions: Array.isArray(s.suggestions) ? s.suggestions : [],
-  });
+/** Swaps in a save from the cloud, keeping this device's AI choice and keys. */
+function fromCloud(state: GameState, save: CloudSave, sync: SyncLink, now: Date): GameState {
+  const next = normalizeState(save);
+  return applyAutoAchievements({ ...next, settings: { ...next.settings, ai: state.settings.ai }, sync }, now);
 }
 
 function loadState(): GameState {

@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
-import { DEFAULT_MODEL } from '../data/defaults';
-import { OpenAIError, listModels } from '../lib/openai';
-import { normalizeState, useGame } from '../state/store';
+import { AI_PROVIDERS, AiError, DEFAULT_PROVIDER } from '../lib/ai';
+import { normalizeState, toBackup } from '../lib/save';
+import { useGame } from '../state/store';
+import { cloudEnabled } from '../data/cloud';
+import { CloudSection } from './CloudSection';
 import { SKINS } from '../components/skins';
-import type { Settings, SkinId } from '../types';
-import { SKIN_IDS } from '../types';
+import type { AiProviderId, Settings, SkinId } from '../types';
+import { AI_PROVIDER_IDS, SKIN_IDS } from '../types';
 
 export function SettingsPage({ onReplayIntro, onQuit }: { onReplayIntro: () => void; onQuit: () => void }) {
   const { state, dispatch } = useGame();
@@ -22,7 +24,7 @@ export function SettingsPage({ onReplayIntro, onQuit }: { onReplayIntro: () => v
         <span className="small muted">Adventure started {new Date(s.startedAt).toLocaleDateString()}.</span>
       </section>
 
-      <ChatGptSection />
+      <AiSection />
 
       <section className="card stack">
         <h2>Game</h2>
@@ -85,18 +87,55 @@ export function SettingsPage({ onReplayIntro, onQuit }: { onReplayIntro: () => v
         </div>
       </section>
 
+      {cloudEnabled && <CloudSection />}
+
       <DataSection />
 
       <p className="small muted">
-        Your data is saved in this browser only. Export a backup regularly — or see docs/IDEAS.md for cloud sync options.
+        {state.sync
+          ? 'Your data is saved in this browser and in your account. A backup now and then is still a good idea.'
+          : 'Your data is saved in this browser only. Export a backup regularly.'}
       </p>
     </div>
   );
 }
 
-function ChatGptSection() {
+function AiSection() {
   const { state, dispatch } = useGame();
-  const s = state.settings;
+  const { ai } = state.settings;
+  return (
+    <section className="card stack">
+      <h2 style={{ margin: 0 }}>🧙 Game Master AI</h2>
+      <div className="ai-list" role="radiogroup" aria-label="AI service">
+        {AI_PROVIDER_IDS.map((id) => (
+          <button
+            key={id}
+            role="radio"
+            aria-checked={ai.provider === id}
+            className="skin-option"
+            onClick={() => dispatch({ type: 'chooseAi', provider: id })}
+          >
+            <span className="stack" style={{ gap: 2 }}>
+              <strong>{AI_PROVIDERS[id].name}</strong>
+              <span className="small muted">
+                {AI_PROVIDERS[id].company}
+                {id === DEFAULT_PROVIDER && ' · default'}
+                {ai.keys[id] && ' · connected'}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {/* Keyed so a half-typed key or an old test result never carries over to another service. */}
+      <ProviderPanel key={ai.provider} id={ai.provider} />
+    </section>
+  );
+}
+
+function ProviderPanel({ id }: { id: AiProviderId }) {
+  const { state, dispatch } = useGame();
+  const provider = AI_PROVIDERS[id];
+  const savedKey = state.settings.ai.keys[id];
   const [keyInput, setKeyInput] = useState('');
   const [status, setStatus] = useState<{ kind: 'idle' | 'busy' | 'ok' | 'error'; message?: string }>({ kind: 'idle' });
   const [models, setModels] = useState<string[]>([]);
@@ -104,48 +143,48 @@ function ChatGptSection() {
   async function connect(key: string) {
     setStatus({ kind: 'busy' });
     try {
-      const found = await listModels(key);
+      const found = await provider.listModels(key);
       setModels(found);
-      dispatch({ type: 'updateSettings', patch: { openaiApiKey: key } });
+      dispatch({ type: 'updateAi', provider: id, key });
       setKeyInput('');
-      setStatus({ kind: 'ok', message: `Connected. ${found.length} chat models available.` });
+      setStatus({ kind: 'ok', message: `Connected. ${found.length} models available.` });
     } catch (e) {
-      setStatus({ kind: 'error', message: e instanceof OpenAIError ? e.message : String(e) });
+      setStatus({ kind: 'error', message: e instanceof AiError ? e.message : String(e) });
     }
   }
 
-  const connected = Boolean(s.openaiApiKey);
+  const connected = Boolean(savedKey);
 
   return (
-    <section className="card stack">
+    <>
       <div className="spread">
-        <h2 style={{ margin: 0 }}>🧙 ChatGPT Game Master</h2>
+        <strong>{provider.name}</strong>
         <span className={`chip ${connected ? 'good' : ''}`}>{connected ? '● Connected' : '○ Not connected'}</span>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Sign in by pasting an OpenAI API key from{' '}
-        <a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">
-          platform.openai.com/api-keys
+        Paste an API key from{' '}
+        <a href={provider.keyUrl} target="_blank" rel="noreferrer">
+          {provider.keyUrl.replace('https://', '')}
         </a>
-        . The key is stored only on this device and sent only to OpenAI. Your weekly text is sent to OpenAI when you ask
-        the Game Master. API usage is billed by OpenAI separately from a ChatGPT Plus subscription — a weekly check-in
-        typically costs well under a cent.
+        . The key is stored only on this device and sent only to {provider.company}. Your weekly text goes to{' '}
+        {provider.company} when you ask the Game Master. {provider.company} bills API use separately from any{' '}
+        {provider.name} subscription.
       </p>
 
       {connected ? (
         <div className="row">
-          <span className="mono small">sk-…{s.openaiApiKey.slice(-4)}</span>
-          <button className="btn small" disabled={status.kind === 'busy'} onClick={() => connect(s.openaiApiKey)}>
+          <span className="mono small">…{savedKey.slice(-4)}</span>
+          <button className="btn small" disabled={status.kind === 'busy'} onClick={() => connect(savedKey)}>
             {status.kind === 'busy' ? 'Testing…' : 'Test connection'}
           </button>
           <button
             className="btn small danger"
             onClick={() => {
-              dispatch({ type: 'updateSettings', patch: { openaiApiKey: '' } });
+              dispatch({ type: 'updateAi', provider: id, key: '' });
               setStatus({ kind: 'idle' });
             }}
           >
-            Sign out
+            Remove key
           </button>
         </div>
       ) : (
@@ -159,11 +198,11 @@ function ChatGptSection() {
           <input
             type="password"
             autoComplete="off"
-            placeholder="sk-…"
+            placeholder={provider.keyPlaceholder}
             value={keyInput}
             onChange={(e) => setKeyInput(e.target.value)}
             style={{ flex: 1, minWidth: 200 }}
-            aria-label="OpenAI API key"
+            aria-label={`${provider.company} API key`}
           />
           <button className="btn primary" type="submit" disabled={!keyInput.trim() || status.kind === 'busy'}>
             {status.kind === 'busy' ? 'Connecting…' : 'Connect'}
@@ -176,8 +215,10 @@ function ChatGptSection() {
         Model
         <input
           list="model-options"
-          value={s.model}
-          onChange={(e) => dispatch({ type: 'updateSettings', patch: { model: e.target.value.trim() || DEFAULT_MODEL } })}
+          value={state.settings.ai.models[id]}
+          onChange={(e) =>
+            dispatch({ type: 'updateAi', provider: id, model: e.target.value.trim() || provider.defaultModel })
+          }
         />
         <datalist id="model-options">
           {models.map((m) => (
@@ -185,10 +226,10 @@ function ChatGptSection() {
           ))}
         </datalist>
         <span className="small muted">
-          Default {DEFAULT_MODEL}. Use "Test connection" to list the models your key can use.
+          Default {provider.defaultModel}. Use "Test connection" to list the models your key can use.
         </span>
       </label>
-    </section>
+    </>
   );
 }
 
@@ -196,11 +237,10 @@ function DataSection() {
   const { state, dispatch } = useGame();
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
+  const everywhere = state.sync ? ' and on your other synced devices' : '';
 
   function exportData() {
-    // The API key is deliberately left out so backups are safe to store or share.
-    const data = { ...state, settings: { ...state.settings, openaiApiKey: '' } };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(toBackup(state), null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `earth-online-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -211,9 +251,9 @@ function DataSection() {
   async function importData(file: File) {
     try {
       const parsed = JSON.parse(await file.text());
-      if (!confirm('Replace all current data with this backup?')) return;
+      if (!confirm(`Replace all current data${everywhere} with this backup?`)) return;
       const next = normalizeState(parsed);
-      next.settings.openaiApiKey = state.settings.openaiApiKey;
+      next.settings.ai = state.settings.ai;
       dispatch({ type: 'replaceState', state: next });
       setMessage(`Imported ${next.checkins.length} check-ins and ${next.ledger.length} events.`);
     } catch {
@@ -245,7 +285,9 @@ function DataSection() {
         <button
           className="btn danger"
           onClick={() =>
-            confirm('Start a brand-new character? All stats, history, tasks and custom rules on this device will be erased.') &&
+            confirm(
+              `Start a brand-new character? All stats, history, tasks and custom rules on this device${everywhere} will be erased.`,
+            ) &&
             dispatch({ type: 'resetAll' })
           }
         >

@@ -111,10 +111,20 @@ export interface CheckIn {
 export const SKIN_IDS = ['orbit', 'classic'] as const;
 export type SkinId = (typeof SKIN_IDS)[number];
 
+/** Services that can play the Game Master (see lib/ai.ts). */
+export const AI_PROVIDER_IDS = ['openai', 'gemini', 'claude'] as const;
+export type AiProviderId = (typeof AI_PROVIDER_IDS)[number];
+
+/** Kept per device: the keys never leave it, in backups or otherwise. */
+export interface AiSettings {
+  provider: AiProviderId;
+  keys: Record<AiProviderId, string>;
+  models: Record<AiProviderId, string>;
+}
+
 export interface Settings {
   characterName: string;
-  openaiApiKey: string;
-  model: string;
+  ai: AiSettings;
   /** 0 = Sunday, 1 = Monday */
   weekStartsOn: 0 | 1;
   weeklyCapPerStat: number;
@@ -135,4 +145,17 @@ export interface GameState {
   ledger: LedgerEvent[];
   checkins: CheckIn[];
   suggestions: QuestSuggestion[];
+  /** Set while this save is linked to an account. */
+  sync?: SyncLink;
+}
+
+/** What is stored in the cloud: the whole save, minus the AI choice and keys, which belong to the device. */
+export type CloudSave = Omit<GameState, 'settings' | 'sync'> & { settings: Omit<Settings, 'ai'> };
+
+/** Lives inside the save so that both are always written together: a base newer than its state would look like deletions. */
+export interface SyncLink {
+  userId: string;
+  /** Cloud version this device last saw, and what was in it. */
+  version: number;
+  base: CloudSave;
 }
