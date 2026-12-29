@@ -149,12 +149,21 @@ async function mockCloud(context, db) {
   const part = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: user.id, exp })}.${part('sig')}`;
+  db.link = `access_token=${token}&expires_in=3600&expires_at=${exp}&refresh_token=r&token_type=bearer&type=magiclink`;
   await context.route(`${CLOUD_URL}/**`, async (route) => {
     const request = route.request();
     const { pathname, searchParams } = new URL(request.url());
     const reply = (json, status = 200) => route.fulfill({ status, headers: cors, json });
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (pathname.endsWith('/otp')) return reply({});
+    if (pathname.endsWith('/otp')) {
+      const { options } = JSON.parse(request.postData() || '{}');
+      check(String(request.url()).includes('redirect_to=') || Boolean(options?.email_redirect_to), 'sign-in link would not lead back to the game');
+      return reply({});
+    }
+    if (pathname.endsWith('/user')) {
+      check(request.headers().authorization === `Bearer ${token}`, 'user lookup without the link token');
+      return reply(user);
+    }
     if (pathname.endsWith('/verify')) {
       if (request.postDataJSON().token !== '123456') return reply({ code: 403, msg: 'Token has expired or is invalid' }, 403);
       return reply({ access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user });
@@ -468,7 +477,7 @@ async function cloudSync(browser, url) {
   const signIn = async (page) => {
     await tab(page, 'Settings');
     await page.getByLabel('Email', { exact: true }).fill('smoke@example.com');
-    await page.getByRole('button', { name: 'Email me a code' }).click();
+    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
     await page.getByLabel('Code', { exact: true }).fill('123456');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   };
@@ -545,6 +554,21 @@ async function cloudSync(browser, url) {
   await enterGame(phone);
   await tab(phone, 'Quests');
   await phone.locator('li.task', { hasText: 'phone-task' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'signing out lost data'));
+
+  begin('sync: a tablet signs in by opening the emailed link');
+  const tablet = await newPage(browser, { viewport: { width: 820, height: 1180 }, db });
+  await tablet.goto(`${url}#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`);
+  await enterGame(tablet);
+  await tablet.getByText('That sign-in link has expired').waitFor({ timeout: 4000 }).catch(() => check(false, 'no explanation for an expired link'));
+  check(!tablet.url().includes('error'), 'the failed link stayed in the address');
+  await tablet.goto('about:blank'); // an emailed link always opens a fresh page
+  await tablet.goto(`${url}#${db.link}`);
+  await enterGame(tablet);
+  await synced(tablet);
+  check(tablet.url().endsWith('#settings'), `the address still holds the link: ${tablet.url()}`);
+  await tab(tablet, 'Quests');
+  await tablet.locator('li.task', { hasText: 'phone-task' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'the tablet did not get the character'));
+  await tablet.context().close();
 
   begin('sync: a device with its own character asks before touching anything');
   await addTask(phone, 'while-signed-out');

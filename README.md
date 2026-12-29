@@ -63,16 +63,20 @@ include them. API usage is billed separately from any ChatGPT, Gemini or Claude 
 
 ## Sync between devices
 
-Players sign in with an emailed code in **Settings → Sync between devices**, and the same character follows them to every
+Players sign in with a link we email them in **Settings → Sync between devices**, and the same character follows them to every
 device. The game still runs from the local save, so it works offline; changes made on two devices are merged. The section
 only appears once the app is connected to a [Supabase](https://supabase.com) project. This repository is
 connected to the owner's project; for your own copy:
 
 1. Create a Supabase project. In **SQL Editor**, paste [`supabase/schema.sql`](supabase/schema.sql) and run it.
-2. In **Authentication → Emails**, edit both the **Magic link or OTP** and the **Confirm sign up** templates so they show
-   the code, e.g. `Your Earth Online code: {{ .Token }}`. The originals contain only a link, which the app does not use.
-3. To let anyone sign in, set up **custom SMTP** in the same place. Supabase's built-in sender only delivers to your
-   project's own team members, a couple of emails per hour, which is enough to try it yourself.
+2. In **Authentication → URL Configuration**, set **Site URL** to the game's address (e.g. `https://earthlog.online`) and
+   add every address the game runs at to **Redirect URLs**, each ending in `/**`. The sign-in link in the email leads
+   back there; any other address is refused.
+3. To let anyone sign in, set up **custom SMTP** in **Authentication → Emails**. Supabase's built-in sender only
+   delivers to your project's own team members, a couple of emails per hour, which is enough to try it yourself.
+   Optional, once custom SMTP is on: add `{{ .Token }}` to the **Magic link or OTP** and **Confirm sign up** templates
+   so the email also shows a code, which players can type in when the link opens in the wrong browser. (Free projects
+   created after June 3, 2026 cannot edit templates without custom SMTP; the default emails contain only the link.)
 4. Copy the project URL and the **publishable** key (`sb_publishable_…`) into `src/data/cloud.ts`, commit and deploy.
    Both are public by design. Never use a secret or `service_role` key there.
 
