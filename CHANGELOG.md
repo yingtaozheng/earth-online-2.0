@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to Earth Online are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/): a breaking change to saves or setup
+bumps the major number, a new feature the minor, a fix the patch.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-29
+
+First numbered release: the app as it has been running on `main`.
+
+### Added
+
+- Six attributes (Intelligence, Strength, Vitality, Creativity, Social, Discipline) with levels, XP, ranks and classes.
+- Weekly check-in scored by a ChatGPT Game Master against an editable rule book, with yes/no follow-up questions,
+  a per-stat weekly cap and a manual checklist mode.
+- Quests: Game Master suggestions, weekly and one-time tasks, achievements and stat milestones.
+- History chart and table, check-in undo and a full adventure log.
+- Start and goodbye screens with two skins: Orbit (WebGL Earth) and Classic.
+- Real-time game clock with a countdown to the weekly reset, level-up and achievement toasts.
+- Installable offline PWA; data stays in the browser, with JSON backup export and import.
+- Deploys to GitHub Pages and, optionally, Hostinger.
+
+[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/yingtaozheng/earth-online-2.0/releases/tag/v1.0.0
