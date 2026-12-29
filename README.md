@@ -65,7 +65,8 @@ include them. API usage is billed separately from any ChatGPT, Gemini or Claude 
 
 Players sign in with an emailed code in **Settings → Sync between devices**, and the same character follows them to every
 device. The game still runs from the local save, so it works offline; changes made on two devices are merged. The section
-only appears once the app is connected to a [Supabase](https://supabase.com) project:
+only appears once the app is connected to a [Supabase](https://supabase.com) project. This repository is
+connected to the owner's project; for your own copy:
 
 1. Create a Supabase project. In **SQL Editor**, paste [`supabase/schema.sql`](supabase/schema.sql) and run it.
 2. In **Authentication → Emails**, edit both the **Magic link or OTP** and the **Confirm sign up** templates so they show

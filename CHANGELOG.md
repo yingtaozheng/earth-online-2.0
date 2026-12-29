@@ -10,8 +10,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 ### Added
 
 - Choose the Game Master's AI in Settings: ChatGPT (default), Gemini or Claude. Each keeps its own API key and model.
-- Sync between phone and computer: sign in with an emailed code and the same character follows you. Works offline and
-  merges changes made on two devices. Needs a Supabase project (setup steps in the README).
+- Sync between phone and computer: sign in with an emailed code in Settings and the same character follows you.
+  Works offline and merges changes made on two devices.
 
 ### Changed
 
