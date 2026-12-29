@@ -1,4 +1,4 @@
-// Everything that talks to Supabase: email-code sign-in and the one row that holds a player's save.
+// Everything that talks to Supabase: email sign-in (link or code) and the one row that holds a player's save.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLOUD, cloudEnabled } from '../data/cloud';
@@ -20,13 +20,42 @@ let client: Promise<SupabaseClient> | null = null;
 function getClient() {
   client ??= import('@supabase/supabase-js')
     .then(({ createClient }) =>
-      createClient(CLOUD.url, CLOUD.key, { auth: { storageKey: SESSION_KEY, detectSessionInUrl: false } }),
+      createClient(CLOUD.url, CLOUD.key, {
+        // Sign-in links come back with the session in the address (#access_token=…), which the library reads and clears.
+        auth: { storageKey: SESSION_KEY, flowType: 'implicit', detectSessionInUrl: (_url, params) => isSignInReturn(params) },
+      }),
     )
     .catch((e) => {
       client = null; // let the next attempt load it again
       throw e;
     });
   return client;
+}
+
+const isSignInReturn = (params: Record<string, string>) =>
+  Boolean(params.access_token || params.error_description || params.error_code);
+
+/** The address after a sign-in link: a new session, a failed link, or neither (an ordinary tab like #settings). */
+export function signInReturn(href: string): 'session' | 'error' | null {
+  const url = new URL(href);
+  const params: Record<string, string> = Object.fromEntries(new URLSearchParams(url.hash.slice(1)));
+  url.searchParams.forEach((value, key) => (params[key] = value));
+  if (!isSignInReturn(params)) return null;
+  return params.access_token ? 'session' : 'error';
+}
+
+/**
+ * Finishes a sign-in link the page was opened with. Resolves to an explanation if the
+ * link did not work. The address loses the sign-in details either way.
+ */
+export async function finishLinkSignIn(): Promise<string | null> {
+  const { error } = await (await getClient()).auth.initialize();
+  // On success the library already cleared the address; on failure the error details are still in it.
+  if (signInReturn(location.href)) history.replaceState(history.state, '', location.pathname + location.search);
+  if (!error) return null;
+  return /expired|invalid/i.test(error.message)
+    ? 'That sign-in link has expired or was already used. Ask for a new one below.'
+    : `Sign-in failed: ${error.message}`;
 }
 
 /** Whether this device was signed in, without loading the library to find out. */
@@ -47,8 +76,10 @@ export async function watchUser(callback: (user: CloudUser | null) => void) {
   return () => data.subscription.unsubscribe();
 }
 
+/** Emails a sign-in link (and a code, if the project's email templates include one) that leads back to this page. */
 export async function sendCode(email: string) {
-  const { error } = await (await getClient()).auth.signInWithOtp({ email });
+  const emailRedirectTo = location.origin + location.pathname;
+  const { error } = await (await getClient()).auth.signInWithOtp({ email, options: { emailRedirectTo } });
   if (error) throw error;
 }
 

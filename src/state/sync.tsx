@@ -5,6 +5,7 @@
 // and pushes shortly after every change. All merging happens in the reducer.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { cloudEnabled } from '../data/cloud';
 import * as cloud from '../lib/cloud';
 import type { CloudRow, CloudUser } from '../lib/cloud';
 import { isUntouched, sameJson } from '../lib/merge';
@@ -33,7 +34,8 @@ const SyncContext = createContext<SyncContextValue | null>(null);
 export function SyncProvider({ children }: { children: ReactNode }) {
   const { state, dispatch } = useGame();
   const [user, setUser] = useState<CloudUser | null>(null);
-  const [watching, setWatching] = useState(cloud.mayHaveSession);
+  const [linkReturn] = useState(() => (cloudEnabled ? cloud.signInReturn(location.href) : null));
+  const [watching, setWatching] = useState(() => cloud.mayHaveSession() || linkReturn !== null);
   const [status, setStatus] = useState<SyncStatus>('idle');
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState<CloudRow | null>(null);
@@ -47,6 +49,17 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (!watching) return;
     let stop = () => {};
     let gone = false;
+    if (linkReturn) {
+      // Opened from a sign-in email: land on Settings, where the sync status shows whether it worked.
+      cloud.finishLinkSignIn().then((problem) => {
+        if (gone) return;
+        if (problem) {
+          setStatus('error');
+          setError(problem);
+        }
+        location.hash = 'settings';
+      });
+    }
     cloud
       .watchUser((next) => setUser((old) => (old?.id === next?.id ? old : next)))
       .then((unsubscribe) => (gone ? unsubscribe() : (stop = unsubscribe)))
@@ -59,7 +72,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       gone = true;
       stop();
     };
-  }, [watching]);
+  }, [watching, linkReturn]);
 
   // One sync at a time. `turn` changes on sign-out, so a reply that arrives late is ignored.
   const turn = useRef(0);

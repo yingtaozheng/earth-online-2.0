@@ -120,7 +120,7 @@ function SignIn() {
             style={{ flex: 1, minWidth: 200 }}
           />
           <button className="btn primary" disabled={busy}>
-            {busy ? 'Sending…' : 'Email me a code'}
+            {busy ? 'Sending…' : 'Email me a sign-in link'}
           </button>
         </form>
       ) : (
@@ -132,7 +132,8 @@ function SignIn() {
           }}
         >
           <span className="small" style={{ flexBasis: '100%' }}>
-            Enter the code sent to <strong>{email.trim()}</strong>.
+            We emailed <strong>{email.trim()}</strong>. Open the sign-in link on this device; if it opens in a
+            different browser, you are signed in there instead. If the email shows a code, you can enter it here.
           </span>
           <input
             required

@@ -115,3 +115,15 @@ describe('cloud actions', () => {
     expect(isUntouched(toCloud(play(task('x'))))).toBe(false);
   });
 });
+
+describe('sign-in links', async () => {
+  const { signInReturn } = await import('./cloud');
+  it('tells a returning sign-in link from an ordinary tab', () => {
+    const base = 'https://earthlog.online/';
+    expect(signInReturn(`${base}#settings`)).toBeNull();
+    expect(signInReturn(base)).toBeNull();
+    expect(signInReturn(`${base}#access_token=abc&refresh_token=r&expires_in=3600&token_type=bearer&type=magiclink`)).toBe('session');
+    expect(signInReturn(`${base}#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid`)).toBe('error');
+    expect(signInReturn(`${base}?error_description=nope`)).toBe('error');
+  });
+});

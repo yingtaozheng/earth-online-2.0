@@ -9,7 +9,7 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ### Added
 
-- Sync between phone and computer: sign in with an emailed code in Settings and the same character follows you.
+- Sync between phone and computer: sign in with the link we email you in Settings and the same character follows you.
   Works offline and merges changes made on two devices.
 
 ## [1.1.0] - 2026-12-30
