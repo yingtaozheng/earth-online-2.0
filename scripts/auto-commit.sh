@@ -19,6 +19,15 @@ say() {
   fi
 }
 
+# Work reaches main only through pull requests, so never commit or push there.
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || echo "")
+if [ -z "$branch" ] || [ "$branch" = main ] || [ "$branch" = master ]; then
+  if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+    say "Not auto-committing on ${branch:-a detached HEAD}: changes go on a branch and reach main through a pull request."
+  fi
+  exit 0
+fi
+
 git add -A 2>/dev/null
 if git diff --cached --quiet; then
   exit 0
