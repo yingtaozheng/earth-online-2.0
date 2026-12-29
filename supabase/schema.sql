@@ -27,3 +27,12 @@ create policy "update own save" on public.saves
 
 revoke all on public.saves from anon, authenticated;
 grant select, insert, update on public.saves to authenticated;
+
+-- The dashboard option "Enable RLS on new tables automatically" adds this function. It only runs as an event
+-- trigger, so nobody calling the API needs to execute it (Supabase's security advisor flags it otherwise).
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end $$;
