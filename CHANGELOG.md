@@ -9,9 +9,14 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ### Added
 
-- Choose the Game Master's AI in Settings: ChatGPT (default), Gemini or Claude. Each keeps its own API key and model.
 - Sync between phone and computer: sign in with an emailed code and the same character follows you. Works offline and
   merges changes made on two devices. Needs a Supabase project (setup steps in the README).
+
+## [1.1.0] - 2026-12-30
+
+### Added
+
+- Choose the Game Master's AI in Settings: ChatGPT (default), Gemini or Claude. Each keeps its own API key and model.
 
 ### Changed
 
@@ -33,5 +38,6 @@ First numbered release: the app as it has been running on `main`.
 - Installable offline PWA; data stays in the browser, with JSON backup export and import.
 - Deploys to GitHub Pages and, optionally, Hostinger.
 
-[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/yingtaozheng/earth-online-2.0/releases/tag/v1.0.0
