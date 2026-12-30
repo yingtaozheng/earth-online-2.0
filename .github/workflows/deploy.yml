@@ -14,9 +14,11 @@ permissions:
   pages: write
   id-token: write
 
+# One queue per branch: a newer push replaces an older run of the same pull request, but never touches
+# other pull requests or main. Deploys have their own queue below and are never cancelled half-way.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -43,6 +45,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

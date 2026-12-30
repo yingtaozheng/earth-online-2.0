@@ -1,24 +1,49 @@
-# Lets Dependabot's minor and patch updates merge themselves once the required checks pass.
-# Needs Settings → General → "Allow auto-merge" and the "Protect main" ruleset (.github/rulesets/),
-# whose required "build" check (tests, build and browser smoke test) is what auto-merge waits for.
+# Merges Dependabot's grouped minor and patch updates once their CI run passes, then deploys.
+#
+# Why it works this way: anything done with the workflow token (GITHUB_TOKEN), such as merging a pull
+# request, does not start other workflows, so a plain auto-merge would land on main without deploying
+# or cleaning up. Starting workflows by hand (workflow_dispatch) is the exception GitHub allows, so this
+# merges, then starts the deploys and the branch cleanup itself. It never checks out the pull request's code.
 name: Dependabot auto-merge
 
-on: pull_request
+on:
+  workflow_run:
+    workflows: [Test & deploy]
+    types: [completed]
 
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 jobs:
-  automerge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - id: meta
-        uses: dependabot/fetch-metadata@v2
-      - name: Turn on auto-merge for minor and patch updates
-        if: steps.meta.outputs.update-type == 'version-update:semver-patch' || steps.meta.outputs.update-type == 'version-update:semver-minor'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR_URL"
+      - name: Merge if this is a grouped minor-and-patch update whose tested commit is still the latest
+        id: merge
+        run: |
+          case "$BRANCH" in
+            dependabot/*/minor-and-patch-*|dependabot/*/actions-minor-and-patch-*) ;;
+            *) echo "::notice::$BRANCH is not a grouped minor/patch update; it waits for review."; exit 0 ;;
+          esac
+          pr=$(gh api "repos/$GH_REPO/pulls?state=open&head=${GH_REPO%%/*}:$BRANCH" \
+            --jq '.[] | select(.user.login == "dependabot[bot]" and .head.sha == env.SHA) | .number')
+          if [ -z "$pr" ]; then echo "::notice::No open Dependabot pull request at $SHA."; exit 0; fi
+          gh pr merge "$pr" --squash --match-head-commit "$SHA"
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+      - name: Deploy and clean up, which the merge alone would not start
+        if: steps.merge.outputs.merged == 'true'
+        run: |
+          gh workflow run deploy.yml --ref main
+          gh workflow run hostinger.yml --ref main
+          gh workflow run cleanup-branches.yml --ref main
