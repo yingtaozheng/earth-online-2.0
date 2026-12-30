@@ -9,6 +9,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ### Added
 
+- A short tutorial for new players after the start screen: what the game is, the six attributes, the weekly
+  check-in, quests, and how to connect an AI. Skip it any time; Settings → Show the tutorial brings it back.
 - A six-stat radar chart at the top of the Character page. Hover or focus a corner to see that stat; select it for details.
 - Terms of Use and Privacy Policy pages, linked from Settings and the sync section. They describe what the app stores
   today, including that synced check-in texts are not yet encrypted.

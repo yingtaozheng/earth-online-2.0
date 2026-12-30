@@ -194,8 +194,18 @@ async function mockCloud(context, db) {
   });
 }
 
-async function newPage(browser, { save, viewport, db }) {
+async function newPage(browser, { save, viewport, db, tutorial = false }) {
   const context = await browser.newContext({ viewport });
+  // The first-run tutorial is tested on its own; elsewhere this device has already seen it.
+  if (!tutorial) {
+    await context.addInitScript(() => {
+      try {
+        localStorage.setItem('earth-online/tutorial', 'seen');
+      } catch {
+        // about:blank and similar pages have no storage
+      }
+    });
+  }
   await mockOtherAis(context);
   if (db) await mockCloud(context, db);
   // Requests to OpenAI never leave the machine.
@@ -264,7 +274,7 @@ async function enterGame(page) {
 
 async function freshStart(browser, url) {
   begin('fresh start: Enter key starts the game');
-  const page = await newPage(browser, { viewport: { width: 1280, height: 800 } });
+  const page = await newPage(browser, { viewport: { width: 1280, height: 800 }, tutorial: true });
   await page.goto(url);
   await page.locator(START).waitFor();
   check((await page.locator('.orbit').count()) === 1, 'a new game should open with the Orbit skin');
@@ -276,6 +286,25 @@ async function freshStart(browser, url) {
   await shot(page, 'orbit-dive', 620);
   await page.locator('nav.nav').waitFor({ timeout: 4000 }).catch(() => check(false, 'Enter did not open the game'));
   await page.locator(START).waitFor({ state: 'detached', timeout: 4000 }).catch(() => check(false, 'start screen stayed up'));
+
+  begin('fresh start: the tutorial shows once, step by step');
+  const tutorial = page.locator('dialog.modal[open]:has(.tutorial)');
+  await tutorial.waitFor({ timeout: 4000 }).catch(() => check(false, 'no tutorial for a new player'));
+  await shot(page, 'tutorial-welcome');
+  for (let i = 0; i < 4; i++) await tutorial.getByRole('button', { name: 'Next' }).click();
+  check(await tutorial.getByRole('button', { name: 'Start my first check-in' }).isVisible(), 'the tutorial has no last step');
+  await tutorial.getByRole('button', { name: 'Look around first' }).click();
+  await tutorial.waitFor({ state: 'detached', timeout: 2000 }).catch(() => check(false, 'the tutorial did not close'));
+  await page.reload();
+  await enterGame(page);
+  await page.waitForTimeout(400);
+  check((await tutorial.count()) === 0, 'the tutorial came back after it was finished');
+  await tab(page, 'Settings');
+  await page.getByRole('button', { name: 'Show the tutorial' }).click();
+  await tutorial.waitFor({ timeout: 2000 }).catch(() => check(false, 'Settings cannot show the tutorial again'));
+  await page.keyboard.press('Escape');
+  await tutorial.waitFor({ state: 'detached', timeout: 2000 }).catch(() => check(false, 'Esc does not close the tutorial'));
+  await tab(page, 'Character');
   check((await page.locator('h1').first().textContent())?.includes('Player One'), 'character name missing');
   check((await attributeValues(page)).join() === '10,10,10,10,10,10', 'a new character should start at 10 everywhere');
   check((await page.locator('.radar .radar-dot').count()) === 6, 'the Character page has no six-stat radar');
@@ -445,6 +474,29 @@ async function fullTour(browser, url, viewport, label, skin) {
   await page.locator(RETURN).click();
   await page.locator(CONTINUE).waitFor({ timeout: 3000 }).catch(() => check(false, 'no start screen after coming back'));
   await page.context().close();
+}
+
+async function tutorialOnPhone(browser, url) {
+  begin('tutorial: fits a phone, skips, and stays away for old players');
+  const page = await newPage(browser, { viewport: { width: 390, height: 844 }, tutorial: true });
+  await page.goto(url);
+  await enterGame(page);
+  const tutorial = page.locator('dialog.modal[open]:has(.tutorial)');
+  await tutorial.waitFor({ timeout: 4000 }).catch(() => check(false, 'no tutorial on a phone'));
+  await tutorial.getByRole('button', { name: 'Next' }).click();
+  await noSideScroll(page, 'tutorial');
+  await shot(page, 'tutorial-stats-phone');
+  await tutorial.getByRole('button', { name: 'Back' }).click();
+  await tutorial.getByRole('button', { name: 'Skip' }).click();
+  await tutorial.waitFor({ state: 'detached', timeout: 2000 }).catch(() => check(false, 'Skip did not close the tutorial'));
+  await page.context().close();
+
+  const veteran = await newPage(browser, { save: seededSave('classic'), viewport: { width: 390, height: 844 }, tutorial: true });
+  await veteran.goto(url);
+  await enterGame(veteran);
+  await veteran.waitForTimeout(400);
+  check((await veteran.locator('dialog.modal[open]:has(.tutorial)').count()) === 0, 'a player with history got the tutorial');
+  await veteran.context().close();
 }
 
 async function legalPages(browser, url) {
@@ -654,6 +706,7 @@ try {
   await freshStart(browser, url);
   await fullTour(browser, url, { width: 1280, height: 800 }, 'desktop', 'orbit');
   await fullTour(browser, url, { width: 390, height: 844 }, 'phone', 'classic');
+  await tutorialOnPhone(browser, url);
   await legalPages(browser, url);
   await aiServices(browser, url);
   await withCloudBuild((cloudUrl) => cloudSync(browser, cloudUrl));
