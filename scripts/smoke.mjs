@@ -278,6 +278,9 @@ async function freshStart(browser, url) {
   await page.locator(START).waitFor({ state: 'detached', timeout: 4000 }).catch(() => check(false, 'start screen stayed up'));
   check((await page.locator('h1').first().textContent())?.includes('Player One'), 'character name missing');
   check((await attributeValues(page)).join() === '10,10,10,10,10,10', 'a new character should start at 10 everywhere');
+  check((await page.locator('.radar .radar-dot').count()) === 6, 'the Character page has no six-stat radar');
+  await page.locator('.radar-stat .radar-hit').first().hover();
+  check((await page.locator('.radar-caption').textContent())?.includes('Intelligence'), 'hovering a radar corner does not name the stat');
   await shot(page, 'character-fresh');
 
   begin('fresh start: Continue button after the intro');
@@ -316,6 +319,7 @@ async function fullTour(browser, url, viewport, label, skin) {
 
   begin(`${label}: character page`);
   const before = await attributeValues(page);
+  const radarBefore = await page.locator('.radar-area').getAttribute('points');
   check(before.length === 6, 'expected six attribute cards');
   check(before[1] >= 13, `Strength should include both seeded check-ins (got ${before[1]})`);
   await noSideScroll(page, 'character page');
@@ -378,6 +382,7 @@ async function fullTour(browser, url, viewport, label, skin) {
   await page.locator('.toast', { hasText: 'Warmed Up' }).waitFor({ timeout: 3000 }).catch(() => check(false, 'no notice for the unlocked achievement'));
   await page.getByRole('button', { name: 'View character' }).click();
   const after = await attributeValues(page);
+  check((await page.locator('.radar-area').getAttribute('points')) !== radarBefore, 'the radar did not change after a check-in');
   // +2 STR from the check-in, +1 SOC from the answer, +2 SOC from the accepted quest. Achievements may add more.
   check(after[1] >= before[1] + 2, `Strength should rise by at least 2 (was ${before[1]}, now ${after[1]})`);
   check(after[4] >= before[4] + 3, `Social should rise by at least 3 (was ${before[4]}, now ${after[4]})`);
