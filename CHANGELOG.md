@@ -10,6 +10,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 ### Fixed
 
 - A change made just before closing or reloading the app (a check-in, signing out of sync) could be lost.
+- Signing out of sync and reloading straight away could leave the device linked, so a later sign-in merged without
+  asking first.
 
 ### Added
 
