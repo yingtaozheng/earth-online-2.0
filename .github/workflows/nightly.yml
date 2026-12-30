@@ -1,5 +1,6 @@
 # Runs the full check every night: type check, unit tests, build, a browser
 # click-through of the whole app (OpenAI mocked), a secret scan and an npm audit.
+# It also keeps the free Supabase project from pausing.
 # GitHub emails the repo owner when it fails. Run it by hand from the Actions tab.
 name: Nightly
 
@@ -33,3 +34,17 @@ jobs:
           path: smoke-screenshots
           if-no-files-found: ignore
           retention-days: 7
+
+  # Free Supabase projects pause after about a week with little database activity, which would stop sync.
+  # One tiny query a night keeps the project awake. The URL and key are the public ones the app ships with.
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping the sync database
+        run: |
+          url=$(grep -oE "https://[a-z0-9]+\.supabase\.co" src/data/cloud.ts | head -1)
+          key=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" src/data/cloud.ts | head -1)
+          if [ -z "$url" ] || [ -z "$key" ]; then echo "::notice::Sync is not configured; nothing to keep awake."; exit 0; fi
+          curl -fsS --retry 3 -X POST "$url/rest/v1/rpc/keepalive" -H "apikey: $key" -H "Content-Type: application/json" -d '{}'

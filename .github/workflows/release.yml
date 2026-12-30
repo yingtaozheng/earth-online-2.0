@@ -1,0 +1,35 @@
+# Publishes a GitHub release when a new version lands on main: tag vX.Y.Z on that commit, with the
+# version's CHANGELOG.md section as notes. Versions come from release/vX.Y.Z pull requests that run
+# `npm version X.Y.Z --no-git-tag-version`; nothing else needs doing by hand.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag and publish the version unless it already exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "::notice::v$version is already tagged; nothing to release."
+            exit 0
+          fi
+          node scripts/release-notes.mjs "$version" > notes.md
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Earth Online $version" --notes-file notes.md --latest
+          echo "::notice::Published v$version."

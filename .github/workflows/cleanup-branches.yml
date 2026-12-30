@@ -1,0 +1,40 @@
+# Deletes branches once their pull request is merged, so only work in progress is left.
+# A branch that got new commits after its pull request was merged is kept.
+name: Clean up branches
+
+on:
+  pull_request:
+    types: [closed]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: cleanup-branches
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete merged branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          gh api --paginate "repos/$REPO/pulls?state=closed&per_page=100" \
+            --jq '.[] | select(.merged_at != null and .head.repo.full_name == env.REPO) | "\(.head.ref) \(.head.sha)"' |
+          sort -u | while read -r ref sha; do
+            [ "$ref" = "$DEFAULT_BRANCH" ] && continue
+            tip=$(gh api "repos/$REPO/git/ref/heads/$ref" --jq .object.sha 2>/dev/null) || continue
+            if [ "$tip" = "$sha" ]; then
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$ref" && echo "Deleted $ref"
+            else
+              echo "Kept $ref: it has commits after its merged pull request"
+            fi
+          done

@@ -28,6 +28,12 @@ create policy "update own save" on public.saves
 revoke all on public.saves from anon, authenticated;
 grant select, insert, update on public.saves to authenticated;
 
+-- The nightly workflow calls this so a free project never pauses for inactivity. It reads nothing.
+create or replace function public.keepalive() returns timestamptz
+  language sql stable security invoker set search_path = '' as $$ select now() $$;
+revoke all on function public.keepalive() from public;
+grant execute on function public.keepalive() to anon, authenticated;
+
 -- The dashboard option "Enable RLS on new tables automatically" adds this function. It only runs as an event
 -- trigger, so nobody calling the API needs to execute it (Supabase's security advisor flags it otherwise).
 do $$
