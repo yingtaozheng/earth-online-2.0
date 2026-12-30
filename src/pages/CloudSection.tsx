@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PlayerCardSection } from '../components/PlayerCard';
 import { LEGAL } from '../data/legal';
 import { sendCode } from '../lib/cloud';
 import { useSync, type SyncStatus } from '../state/sync';
@@ -24,6 +25,7 @@ export function CloudSection() {
       {!user && <SignIn />}
       {user && (
         <>
+          <PlayerCardSection userId={user.id} />
           <span className="small muted">
             Signed in as <strong>{user.email}</strong>. Changes upload by themselves; other devices pick them up when you
             open the game there.

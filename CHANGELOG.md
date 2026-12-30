@@ -9,6 +9,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ### Added
 
+- Every account with a confirmed email gets a permanent player number. The first 1,000 are Genesis players. Settings
+  shows your player card, and "Share my card" shares it as a picture (or saves it where sharing isn't available).
 - A short tutorial for new players after the start screen: what the game is, the six attributes, the weekly
   check-in, quests, and how to connect an AI. Skip it any time; Settings → Show the tutorial brings it back.
 - A six-stat radar chart at the top of the Character page. Hover or focus a corner to see that stat; select it for details.

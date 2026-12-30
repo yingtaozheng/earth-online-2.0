@@ -174,6 +174,10 @@ async function mockCloud(context, db) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       return route.fulfill({ status: 204, headers: cors });
     }
+    if (pathname.endsWith('/rest/v1/profiles')) {
+      check(request.headers().authorization === `Bearer ${token}`, 'profile request without the session');
+      return reply(db.profile ? [db.profile] : []);
+    }
     if (pathname.endsWith('/rest/v1/saves')) {
       check(request.headers().authorization === `Bearer ${token}`, 'save request without the session');
       if (request.method() === 'GET') return reply(db.row ? [db.row] : []);
@@ -559,7 +563,7 @@ async function aiServices(browser, url) {
 }
 
 async function cloudSync(browser, url) {
-  const db = { row: null, writes: 0 };
+  const db = { row: null, writes: 0, profile: { player_no: 1, created_at: '2026-12-30T09:00:00Z' } };
   const synced = (page) =>
     page.locator('[data-sync=synced]').waitFor({ timeout: 6000 }).catch(() => check(false, 'never reached "Synced"'));
   const signIn = async (page) => {
@@ -593,6 +597,17 @@ async function cloudSync(browser, url) {
   await signIn(laptop);
   await synced(laptop);
   await cloudHas((d) => d.settings.characterName === 'Smoke Tester', 'the save was not uploaded');
+  await laptop.locator('[data-player-no]').waitFor({ timeout: 4000 }).catch(() => check(false, 'no player card after signing in'));
+  check((await laptop.locator('.player-card-title').textContent())?.includes('GENESIS PLAYER #0001'), 'the player card has the wrong number');
+
+  begin('sync: the player card saves as a picture where sharing is not available');
+  await laptop.evaluate(() => Object.defineProperty(Navigator.prototype, 'canShare', { value: () => false, configurable: true }));
+  const [download] = await Promise.all([
+    laptop.waitForEvent('download', { timeout: 5000 }).catch(() => null),
+    laptop.getByRole('button', { name: 'Share my card' }).click(),
+  ]);
+  check(Boolean(download?.suggestedFilename().match(/^earth-online-player-1\.png$/)), 'sharing the card saved no picture');
+  if (download && process.env.SMOKE_SHOTS) await download.saveAs(join(process.env.SMOKE_SHOTS, 'player-card.png'));
   await laptop.locator('[data-sync]').scrollIntoViewIfNeeded();
   await shot(laptop, 'sync-laptop');
 
