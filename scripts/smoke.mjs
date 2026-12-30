@@ -168,7 +168,11 @@ async function mockCloud(context, db) {
       if (request.postDataJSON().token !== '123456') return reply({ code: 403, msg: 'Token has expired or is invalid' }, 403);
       return reply({ access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user });
     }
-    if (pathname.endsWith('/logout')) return route.fulfill({ status: 204, headers: cors });
+    if (pathname.endsWith('/logout')) {
+      // A slow sign-out: the device must already be unlinked by the time the screen says "Signed out".
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return route.fulfill({ status: 204, headers: cors });
+    }
     if (pathname.endsWith('/rest/v1/saves')) {
       check(request.headers().authorization === `Bearer ${token}`, 'save request without the session');
       if (request.method() === 'GET') return reply(db.row ? [db.row] : []);

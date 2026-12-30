@@ -77,10 +77,13 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   // One sync at a time. `turn` changes on sign-out, so a reply that arrives late is ignored.
   const turn = useRef(0);
   const running = useRef(false);
+  /** Set from the moment sign-out starts until a player signs in again. */
+  const signingOut = useRef(false);
   const again = useRef(false);
 
   const sync = useCallback(
     async (userId: string) => {
+      if (signingOut.current) return;
       if (running.current) {
         again.current = true;
         return;
@@ -130,6 +133,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   );
 
   const userId = user?.id;
+  useEffect(() => {
+    if (!userId) signingOut.current = false;
+  }, [userId]);
   const waiting = status === 'choose';
   const linked = state.sync?.userId === userId ? state.sync : undefined;
   const dirty = useMemo(() => Boolean(linked) && !sameJson(toCloud(state), linked!.base), [state, linked]);
@@ -175,15 +181,18 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       setWatching(true);
     },
     async signOut() {
-      await cloud.signOut().catch(() => {});
+      // Unlink first. The library announces the sign-out (and the screen says "Signed out") before its own
+      // call returns; a page closed in that gap must not come back still linked to the account.
+      // The save stays. Without the link, a new game started here can never erase the cloud copy.
+      signingOut.current = true;
       turn.current++;
       running.current = false;
       again.current = false;
-      setUser(null);
+      dispatch({ type: 'unlinkCloud' });
       setConflict(null);
       setStatus('idle');
-      // The save stays. Without the link, a new game started here can never erase the cloud copy.
-      dispatch({ type: 'unlinkCloud' });
+      await cloud.signOut().catch(() => {});
+      setUser(null);
     },
     syncNow: () => userId && sync(userId),
     choose(choice) {
