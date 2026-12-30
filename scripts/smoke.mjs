@@ -497,6 +497,8 @@ async function tutorialOnPhone(browser, url) {
   await veteran.waitForTimeout(400);
   check((await veteran.locator('dialog.modal[open]:has(.tutorial)').count()) === 0, 'a player with history got the tutorial');
   await veteran.context().close();
+}
+
 async function legalPages(browser, url) {
   const page = await newPage(browser, { viewport: { width: 390, height: 844 } });
   await page.goto(url);
