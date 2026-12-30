@@ -7,6 +7,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-30
+
 ### Fixed
 
 - Asking for a sign-in email too often now explains Supabase's hourly email limit instead of showing "email rate limit
@@ -51,7 +53,8 @@ First numbered release: the app as it has been running on `main`.
 - Installable offline PWA; data stays in the browser, with JSON backup export and import.
 - Deploys to GitHub Pages and, optionally, Hostinger.
 
-[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/yingtaozheng/earth-online-2.0/releases/tag/v1.0.0
