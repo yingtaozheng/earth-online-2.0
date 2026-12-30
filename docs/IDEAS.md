@@ -64,7 +64,7 @@ Tick the boxes (`[x]`) for what you want and add notes. Then ask Claude to "appl
 | Decision | Current choice | Change to |
 |---|---|---|
 | App platform | Web app (PWA), installable on phone and desktop | |
-| AI provider and model | OpenAI, `gpt-5-mini` default; Gemini and Claude selectable in Settings | |
+| AI provider and model | OpenAI, `gpt-6-luna` default; Gemini and Claude selectable in Settings | |
 | Starting value of each stat | 10 | |
 | Weekly cap per stat | ±3 | |
 | Week starts on | Monday | |
