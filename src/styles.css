@@ -225,6 +225,26 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 .player-card { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--radius); border: 2px solid var(--accent); background: var(--accent-bg); }
 .player-card-title { font-family: var(--mono); font-weight: 800; letter-spacing: 0.04em; color: var(--text); }
 .player-card-name { font-size: 20px; }
+/* Six-stat radar at the top of the Character page (components/StatRadar.tsx). */
+.radar-figure { grid-column: 1 / -1; margin: 0; }
+.radar { display: block; width: 100%; max-width: 340px; margin: 0 auto; overflow: visible; }
+.radar-ring, .radar-spoke, .radar-area, .radar-scale { pointer-events: none; } /* decoration: corners take the pointer */
+.radar-ring, .radar-spoke { fill: none; stroke: var(--grid); stroke-width: 1; }
+.radar-spoke.on { stroke: var(--muted); }
+.radar-scale { fill: var(--muted); font-size: 10px; font-family: var(--mono); }
+.radar-area { fill: var(--accent); fill-opacity: 0.12; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.radar-stat { cursor: pointer; outline: none; }
+.radar-hit { fill: transparent; }
+.radar-dot { fill: var(--stat-color); stroke: var(--surface); stroke-width: 2; }
+.radar-stat:focus-visible .radar-dot { stroke: var(--text); }
+.radar-label { fill: var(--text-2); font-size: 12px; font-weight: 600; }
+.radar-value { fill: var(--text); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.radar-caption { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; text-align: center; min-height: 2.6em; }
+.radar-caption .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--stat-color); }
+@media (forced-colors: active) {
+  .radar-area { fill: none; stroke: CanvasText; }
+  .radar-dot { fill: CanvasText; }
+}
 .bar { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
 .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.4s; }
 
@@ -289,6 +309,16 @@ button.link:hover { color: var(--text); }
 .modal::backdrop { background: rgba(0, 0, 0, 0.5); }
 .modal[open] { animation: modal-in 0.2s ease; }
 .modal-body { padding: 20px; gap: 16px; }
+
+/* First-run tutorial (components/Tutorial.tsx). */
+.tutorial p { margin: 0 0 10px; }
+.tutorial-stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tutorial-stats li { display: flex; gap: 10px; align-items: baseline; }
+.tutorial-stats .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--stat-color); transform: translateY(1px); }
+.tutorial-nav { flex-wrap: wrap; }
+.tutorial-dots { display: flex; gap: 6px; }
+.tutorial-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--grid); }
+.tutorial-dots span.on { background: var(--accent); }
 .modal .feed li.current, .modal tr.current td { background: var(--accent-bg); font-weight: 600; }
 .modal .feed li { padding: 8px; align-items: center; flex-wrap: wrap; }
 @keyframes modal-in { from { opacity: 0; transform: translateY(8px); } }

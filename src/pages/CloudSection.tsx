@@ -82,7 +82,7 @@ export function CloudSection() {
   );
 }
 
-function SignIn() {
+export function SignIn() {
   const { verifyCode } = useSync();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');

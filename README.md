@@ -51,7 +51,7 @@ paste an API key and press **Connect**:
 
 | AI | Get a key | Default model |
 |---|---|---|
-| ChatGPT | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `gpt-5-mini` |
+| ChatGPT | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `gpt-6-luna` |
 | Gemini | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `gemini-3.8-flash` |
 | Claude | [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys) | `claude-haiku-5-5` |
 

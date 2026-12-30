@@ -51,12 +51,31 @@ async function request(company: string, url: string, headers: Record<string, str
   const json = await res.json().catch(() => null);
   if (!res.ok) {
     const message = json?.error?.message ?? `${res.status} ${res.statusText}`;
+    if (isMissingModel(res.status, json)) {
+      throw new AiError(
+        `${company} says this model isn't available (any more): ${message} Pick another model in Settings → Game Master AI; "Test connection" lists the ones your key can use.`,
+      );
+    }
     // Google answers 400 rather than 401 for a mistyped key.
     const badKey = res.status === 401 || JSON.stringify(json?.error ?? '').includes('API_KEY_INVALID');
     throw new AiError(badKey ? `${company} rejected your API key: ${message}` : message);
   }
   return json;
 }
+
+/** "Model not found" in each service's words: OpenAI's model_not_found, Google's and Anthropic's 404s. */
+function isMissingModel(status: number, json: any): boolean {
+  const error = json?.error ?? {};
+  if (error.code === 'model_not_found') return true;
+  return status === 404 && /model/i.test(`${error.message ?? ''} ${error.type ?? ''}`);
+}
+
+/** Models a service has shut down, which older saves may still name. They move to the current default. */
+export const RETIRED_MODELS: Record<AiProviderId, readonly string[]> = {
+  openai: ['gpt-5-mini', 'gpt-5-mini-2025-08-07', 'gpt-5-nano', 'gpt-5-nano-2025-08-07'],
+  gemini: [],
+  claude: [],
+};
 
 const newestFirst = (ids: string[]) => ids.sort().reverse();
 const asList = (v: unknown): any[] => (Array.isArray(v) ? v : []);
@@ -66,7 +85,7 @@ const openai: AiProvider = {
   id: 'openai',
   name: 'ChatGPT',
   company: 'OpenAI',
-  defaultModel: 'gpt-5-mini',
+  defaultModel: 'gpt-6-luna',
   keyUrl: 'https://platform.openai.com/api-keys',
   keyPlaceholder: 'sk-…',
   async complete(key, model, { system, user, schemaName, schema }) {

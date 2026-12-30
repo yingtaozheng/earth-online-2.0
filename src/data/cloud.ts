@@ -14,3 +14,9 @@ export const CLOUD = {
 };
 
 export const cloudEnabled = Boolean(CLOUD.url && CLOUD.key);
+
+/**
+ * Offer email sign-in as the last step of the first-run tutorial. Off until custom SMTP is set up in Supabase:
+ * the built-in sender allows only a couple of emails an hour for the whole project (ROADMAP §8).
+ */
+export const SIGN_IN_IN_TUTORIAL = false;

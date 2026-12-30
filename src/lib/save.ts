@@ -8,7 +8,7 @@ import {
 } from '../data/defaults';
 import type { AiSettings, CloudSave, GameState, SkinId } from '../types';
 import { AI_PROVIDER_IDS, SKIN_IDS } from '../types';
-import { defaultAiSettings, isProviderId } from './ai';
+import { AI_PROVIDERS, RETIRED_MODELS, defaultAiSettings, isProviderId } from './ai';
 import { alignWeekId } from './week';
 
 /**
@@ -45,6 +45,9 @@ function normalizeAi(raw: Partial<AiSettings> | undefined, legacy: LegacySetting
     const model = raw?.models?.[id];
     if (typeof key === 'string') ai.keys[id] = key;
     if (typeof model === 'string' && model) ai.models[id] = model;
+  }
+  for (const id of AI_PROVIDER_IDS) {
+    if (RETIRED_MODELS[id].includes(ai.models[id])) ai.models[id] = AI_PROVIDERS[id].defaultModel;
   }
   return ai;
 }
