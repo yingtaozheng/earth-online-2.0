@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { LevelGuide } from '../components/LevelGuide';
 import { Modal } from '../components/Modal';
 import { DeltaChips, statColor } from '../components/StatChip';
+import { StatRadar, statScale } from '../components/StatRadar';
 import { STATS, STAT_LIST } from '../data/defaults';
 import { classTitle, currentStreak, nextStatGoal, rankTitle, weekDeltas } from '../lib/scoring';
 import { useNow } from '../lib/useNow';
@@ -20,7 +21,7 @@ export function CharacterPage({ go }: { go: (tab: Tab) => void }) {
   const thisWeek = weekDeltas(state.ledger, weekId);
   const checkedIn = state.checkins.some((c) => c.weekId === weekId);
   const streak = currentStreak(state.checkins.map((c) => c.weekId), weekId);
-  const scale = Math.max(20, Math.ceil(Math.max(...Object.values(stats)) / 10) * 10);
+  const scale = statScale(stats);
   const recent = [...state.ledger].reverse().slice(0, RECENT_EVENTS);
   const [guideOpen, setGuideOpen] = useState(false);
   const [detail, setDetail] = useState<StatId | null>(null);
@@ -58,6 +59,7 @@ export function CharacterPage({ go }: { go: (tab: Tab) => void }) {
               {xpForNext - xpIntoLevel} XP to Lv {level + 1}
             </span>
           </div>
+          <StatRadar stats={stats} thisWeek={thisWeek} onSelect={setDetail} />
         </div>
 
         <div className="card stack" style={{ gap: 8 }}>

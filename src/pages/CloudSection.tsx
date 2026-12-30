@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LEGAL } from '../data/legal';
 import { sendCode } from '../lib/cloud';
 import { useSync, type SyncStatus } from '../state/sync';
 
@@ -70,7 +71,10 @@ export function CloudSection() {
       )}
       <span className="small muted">
         Synced: your character, history, tasks, rules and the text of your check-ins. They are stored in this app's online
-        database, where whoever runs the app could read them. AI keys never leave this device, so add them on each one.
+        database, where whoever runs the app could read them. AI keys never leave this device, so add them on each one.{' '}
+        <a href={LEGAL.privacy} target="_blank" rel="noopener">
+          Privacy Policy
+        </a>
       </span>
     </section>
   );

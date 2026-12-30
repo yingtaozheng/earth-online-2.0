@@ -307,6 +307,9 @@ async function freshStart(browser, url) {
   await tab(page, 'Character');
   check((await page.locator('h1').first().textContent())?.includes('Player One'), 'character name missing');
   check((await attributeValues(page)).join() === '10,10,10,10,10,10', 'a new character should start at 10 everywhere');
+  check((await page.locator('.radar .radar-dot').count()) === 6, 'the Character page has no six-stat radar');
+  await page.locator('.radar-stat .radar-hit').first().hover();
+  check((await page.locator('.radar-caption').textContent())?.includes('Intelligence'), 'hovering a radar corner does not name the stat');
   await shot(page, 'character-fresh');
 
   begin('fresh start: Continue button after the intro');
@@ -345,6 +348,7 @@ async function fullTour(browser, url, viewport, label, skin) {
 
   begin(`${label}: character page`);
   const before = await attributeValues(page);
+  const radarBefore = await page.locator('.radar-area').getAttribute('points');
   check(before.length === 6, 'expected six attribute cards');
   check(before[1] >= 13, `Strength should include both seeded check-ins (got ${before[1]})`);
   await noSideScroll(page, 'character page');
@@ -407,6 +411,7 @@ async function fullTour(browser, url, viewport, label, skin) {
   await page.locator('.toast', { hasText: 'Warmed Up' }).waitFor({ timeout: 3000 }).catch(() => check(false, 'no notice for the unlocked achievement'));
   await page.getByRole('button', { name: 'View character' }).click();
   const after = await attributeValues(page);
+  check((await page.locator('.radar-area').getAttribute('points')) !== radarBefore, 'the radar did not change after a check-in');
   // +2 STR from the check-in, +1 SOC from the answer, +2 SOC from the accepted quest. Achievements may add more.
   check(after[1] >= before[1] + 2, `Strength should rise by at least 2 (was ${before[1]}, now ${after[1]})`);
   check(after[4] >= before[4] + 3, `Social should rise by at least 3 (was ${before[4]}, now ${after[4]})`);
@@ -492,6 +497,26 @@ async function tutorialOnPhone(browser, url) {
   await veteran.waitForTimeout(400);
   check((await veteran.locator('dialog.modal[open]:has(.tutorial)').count()) === 0, 'a player with history got the tutorial');
   await veteran.context().close();
+async function legalPages(browser, url) {
+  const page = await newPage(browser, { viewport: { width: 390, height: 844 } });
+  await page.goto(url);
+  await enterGame(page);
+
+  begin('legal: Settings links to the Terms and the Privacy Policy, and both open');
+  await tab(page, 'Settings');
+  for (const [name, heading] of [['Terms of Use', 'Terms of Use'], ['Privacy Policy', 'Privacy Policy']]) {
+    const link = page.locator('.legal-links a', { hasText: name });
+    check((await link.count()) === 1, `no "${name}" link in Settings`);
+    const href = await link.getAttribute('href');
+    const legal = await page.context().newPage();
+    const response = await legal.goto(new URL(href, url).href);
+    check(response?.ok(), `${name} page did not load`);
+    check((await legal.locator('h1').textContent()) === heading, `${name} page has the wrong heading`);
+    await noSideScroll(legal, name);
+    await shot(legal, `legal-${name.split(' ')[0].toLowerCase()}`);
+    await legal.close();
+  }
+  await page.context().close();
 }
 
 async function aiServices(browser, url) {
@@ -680,6 +705,7 @@ try {
   await fullTour(browser, url, { width: 1280, height: 800 }, 'desktop', 'orbit');
   await fullTour(browser, url, { width: 390, height: 844 }, 'phone', 'classic');
   await tutorialOnPhone(browser, url);
+  await legalPages(browser, url);
   await aiServices(browser, url);
   await withCloudBuild((cloudUrl) => cloudSync(browser, cloudUrl));
 } catch (e) {
