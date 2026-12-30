@@ -151,6 +151,7 @@ src/
   components/           game clock, stat chips, history chart, modal, level guide, toasts
   components/skins/     start & goodbye screens: Orbit (WebGL Earth) and Classic
 supabase/schema.sql     database table and access rules for sync
+public/legal/           Terms of Use and Privacy Policy (static pages; update them whenever what we collect changes)
 public/earth.jpg        Earth texture for the Orbit skin
 scripts/smoke.mjs       browser smoke test
 scripts/nightly.mjs     nightly check (runs everything)

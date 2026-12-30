@@ -7,6 +7,11 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- Terms of Use and Privacy Policy pages, linked from Settings and the sync section. They describe what the app stores
+  today, including that synced check-in texts are not yet encrypted.
+
 ### Fixed
 
 - ChatGPT check-ins failed because OpenAI shut down `gpt-5-mini`, the default model. The default is now `gpt-6-luna`,
