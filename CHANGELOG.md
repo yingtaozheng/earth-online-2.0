@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Fixed
+
+- A change made just before closing or reloading the app (a check-in, signing out of sync) could be lost.
+
 ### Added
 
 - Sync between phone and computer: sign in with the link we email you in Settings and the same character follows you.

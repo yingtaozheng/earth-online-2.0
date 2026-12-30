@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { DEFAULT_RULES, createInitialState } from '../data/defaults';
 import { uid } from '../lib/id';
 import {
@@ -262,7 +262,9 @@ const GameContext = createContext<GameContextValue | null>(null);
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, loadState);
 
-  useEffect(() => {
+  // Saved before the screen shows the change, not after: whatever the player sees has been stored, even if the
+  // page is closed or reloaded right away (an effect could still be pending then, and the change would be lost).
+  useLayoutEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
