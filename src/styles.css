@@ -284,6 +284,16 @@ button.link:hover { color: var(--text); }
 .modal::backdrop { background: rgba(0, 0, 0, 0.5); }
 .modal[open] { animation: modal-in 0.2s ease; }
 .modal-body { padding: 20px; gap: 16px; }
+
+/* First-run tutorial (components/Tutorial.tsx). */
+.tutorial p { margin: 0 0 10px; }
+.tutorial-stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tutorial-stats li { display: flex; gap: 10px; align-items: baseline; }
+.tutorial-stats .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--stat-color); transform: translateY(1px); }
+.tutorial-nav { flex-wrap: wrap; }
+.tutorial-dots { display: flex; gap: 6px; }
+.tutorial-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--grid); }
+.tutorial-dots span.on { background: var(--accent); }
 .modal .feed li.current, .modal tr.current td { background: var(--accent-bg); font-weight: 600; }
 .modal .feed li { padding: 8px; align-items: center; flex-wrap: wrap; }
 @keyframes modal-in { from { opacity: 0; transform: translateY(8px); } }

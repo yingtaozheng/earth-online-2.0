@@ -7,6 +7,11 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- A short tutorial for new players after the start screen: what the game is, the six attributes, the weekly
+  check-in, quests, and how to connect an AI. Skip it any time; Settings → Show the tutorial brings it back.
+
 ## [1.2.1] - 2026-12-30
 
 ### Fixed

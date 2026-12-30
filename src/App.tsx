@@ -3,6 +3,8 @@ import { GameClock } from './components/GameClock';
 import { skinFor } from './components/skins';
 import { prefersReducedMotion } from './components/skins/shared';
 import { Toasts } from './components/Toasts';
+import { Tutorial } from './components/Tutorial';
+import { shouldShowTutorial } from './lib/tutorial';
 import { CharacterPage } from './pages/CharacterPage';
 import { CheckInPage } from './pages/CheckInPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -60,6 +62,14 @@ export function App() {
   // inert and hidden under the start screen, rather than in the middle of the exit animation.
   const [intro, setIntro] = useState<'showing' | 'leaving' | 'gone' | 'quit'>('showing');
   const [built, setBuilt] = useState(false);
+  // The first-run tutorial waits for the start screen to finish, then shows once on this device.
+  const [tutorial, setTutorial] = useState(false);
+  const [tutorialChecked, setTutorialChecked] = useState(false);
+  useEffect(() => {
+    if (intro !== 'gone' || tutorialChecked) return;
+    setTutorialChecked(true);
+    if (shouldShowTutorial(state)) setTutorial(true);
+  }, [intro, tutorialChecked, state]);
   const skin = skinFor(state.settings.skin);
 
   // The page under the start screen must not scroll while the start screen is up.
@@ -97,6 +107,7 @@ export function App() {
       scroll={scrollAtQuit}
       onQuit={quit}
       onReplayIntro={() => setIntro('showing')}
+      onShowTutorial={() => setTutorial(true)}
     />
   );
   if (quitting) {
@@ -113,6 +124,7 @@ export function App() {
         <skin.Start onEnter={() => setIntro('leaving')} onDone={() => setIntro('gone')} onIdle={() => setBuilt(true)} />
       )}
       {shell}
+      {intro === 'gone' && tutorial && <Tutorial go={go} onClose={() => setTutorial(false)} />}
     </>
   );
 }
@@ -125,6 +137,7 @@ function Shell({
   scroll,
   onQuit,
   onReplayIntro,
+  onShowTutorial,
 }: {
   tab: Tab;
   go: (tab: Tab) => void;
@@ -136,6 +149,7 @@ function Shell({
   scroll: number;
   onQuit: () => void;
   onReplayIntro: () => void;
+  onShowTutorial: () => void;
 }) {
   return (
     <div
@@ -174,7 +188,7 @@ function Shell({
           {tab === 'quests' && <QuestsPage go={go} />}
           {tab === 'history' && <HistoryPage />}
           {tab === 'rules' && <RulesPage />}
-          {tab === 'settings' && <SettingsPage onReplayIntro={onReplayIntro} onQuit={onQuit} />}
+          {tab === 'settings' && <SettingsPage onReplayIntro={onReplayIntro} onQuit={onQuit} onShowTutorial={onShowTutorial} />}
         </main>
         <Toasts />
       </div>

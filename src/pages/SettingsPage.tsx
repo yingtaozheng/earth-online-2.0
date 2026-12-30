@@ -8,7 +8,15 @@ import { SKINS } from '../components/skins';
 import type { AiProviderId, Settings, SkinId } from '../types';
 import { AI_PROVIDER_IDS, SKIN_IDS } from '../types';
 
-export function SettingsPage({ onReplayIntro, onQuit }: { onReplayIntro: () => void; onQuit: () => void }) {
+export function SettingsPage({
+  onReplayIntro,
+  onQuit,
+  onShowTutorial,
+}: {
+  onReplayIntro: () => void;
+  onQuit: () => void;
+  onShowTutorial: () => void;
+}) {
   const { state, dispatch } = useGame();
   const s = state.settings;
   const update = (patch: Partial<Settings>) => dispatch({ type: 'updateSettings', patch });
@@ -83,6 +91,9 @@ export function SettingsPage({ onReplayIntro, onQuit }: { onReplayIntro: () => v
           </button>
           <button className="btn small" onClick={onQuit}>
             Preview goodbye screen
+          </button>
+          <button className="btn small" onClick={onShowTutorial}>
+            Show the tutorial
           </button>
         </div>
       </section>
