@@ -7,6 +7,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
 ### Fixed
 
 - A change made just before closing or reloading the app (a check-in, signing out of sync) could be lost.
@@ -44,6 +46,7 @@ First numbered release: the app as it has been running on `main`.
 - Installable offline PWA; data stays in the browser, with JSON backup export and import.
 - Deploys to GitHub Pages and, optionally, Hostinger.
 
-[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/yingtaozheng/earth-online-2.0/releases/tag/v1.0.0
