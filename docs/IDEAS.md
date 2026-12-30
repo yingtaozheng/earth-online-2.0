@@ -1,5 +1,7 @@
 # Ideas & additions to review
 
+> Accounts, licensing, the hosted Game Master, pricing and the release plan are in [ROADMAP.md](ROADMAP.md).
+
 Tick the boxes (`[x]`) for what you want and add notes. Then ask Claude to "apply my choices in docs/IDEAS.md".
 
 - **Part A** lists things I **already built** that go beyond your original request. They're easy to remove or change if you don't want them.
