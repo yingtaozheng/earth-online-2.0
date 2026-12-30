@@ -1,5 +1,5 @@
 // Player numbers come from the database (supabase/migrations/20261230_player_numbers.sql): one per account,
-// given when the email is confirmed, never reused. The first 1,000 are Genesis players.
+// given when the email is confirmed, never reused (the owner can restart them once, at launch). The first 1,000 are Genesis players.
 
 export const GENESIS_LIMIT = 1000;
 
