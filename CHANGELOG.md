@@ -7,6 +7,11 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Fixed
+
+- Asking for a sign-in email too often now explains Supabase's hourly email limit instead of showing "email rate limit
+  exceeded".
+
 ## [1.2.0] - 2026-12-30
 
 ### Fixed
