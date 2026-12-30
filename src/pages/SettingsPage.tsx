@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { AI_PROVIDERS, AiError, DEFAULT_PROVIDER } from '../lib/ai';
 import { normalizeState, toBackup } from '../lib/save';
 import { useGame } from '../state/store';
+import { LEGAL } from '../data/legal';
 import { cloudEnabled } from '../data/cloud';
 import { CloudSection } from './CloudSection';
 import { SKINS } from '../components/skins';
@@ -95,6 +96,15 @@ export function SettingsPage({ onReplayIntro, onQuit }: { onReplayIntro: () => v
         {state.sync
           ? 'Your data is saved in this browser and in your account. A backup now and then is still a good idea.'
           : 'Your data is saved in this browser only. Export a backup regularly.'}
+      </p>
+      <p className="small muted legal-links">
+        <a href={LEGAL.terms} target="_blank" rel="noopener">
+          Terms of Use
+        </a>
+        {' · '}
+        <a href={LEGAL.privacy} target="_blank" rel="noopener">
+          Privacy Policy
+        </a>
       </p>
     </div>
   );
