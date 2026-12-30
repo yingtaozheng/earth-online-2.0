@@ -27,7 +27,7 @@ jobs:
         env:
           SMOKE_BROWSER: chrome # preinstalled on GitHub's Ubuntu runners
           SMOKE_SHOTS: smoke-screenshots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: smoke-screenshots
