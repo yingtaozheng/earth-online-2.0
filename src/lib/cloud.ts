@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLOUD, cloudEnabled } from '../data/cloud';
 import type { CloudSave } from '../types';
+import type { PlayerProfile } from './player';
 
 const SESSION_KEY = 'earth-online/auth';
 
@@ -133,4 +134,22 @@ export async function pushSave(userId: string, save: CloudSave, version: number 
     .select('version');
   if (error) throw error;
   return data.length ? version + 1 : null;
+}
+
+/**
+ * This account's player number, or null when it has none yet (email not confirmed, or the database does not have
+ * the profiles table). Never throws: the card is a bonus, and sync must not depend on it.
+ */
+export async function fetchProfile(userId: string): Promise<PlayerProfile | null> {
+  try {
+    const { data, error } = await (await getClient())
+      .from('profiles')
+      .select('player_no, created_at')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return { playerNo: Number(data.player_no), since: String(data.created_at) };
+  } catch {
+    return null;
+  }
 }

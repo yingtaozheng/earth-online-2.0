@@ -9,6 +9,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ### Added
 
+- Every account with a confirmed email gets a permanent player number. The first 1,000 are Genesis players. Settings
+  shows your player card, and "Share my card" shares it as a picture (or saves it where sharing isn't available).
 - Terms of Use and Privacy Policy pages, linked from Settings and the sync section. They describe what the app stores
   today, including that synced check-in texts are not yet encrypted.
 
