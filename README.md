@@ -184,7 +184,6 @@ One-time repository settings (the workflows depend on them):
 - **Settings → Rules → Rulesets → New ruleset → Import a ruleset**: pick
   [`.github/rulesets/protect-main.json`](.github/rulesets/protect-main.json), then **Create**. `main` then only
   changes through pull requests whose CI passed.
-- **Settings → General → Pull Requests**: tick **Allow auto-merge**.
 
 This repo is set up for [Claude Code](https://claude.com/claude-code). A **Stop hook** in `.claude/settings.json` runs `scripts/auto-commit.sh` after each Claude turn: it commits anything Claude left uncommitted and tries to push the current branch to `origin`. It does nothing on `main`. Claude is asked to commit its own work with a message that says what changed, so the hook is only a safety net. If a push fails (for example, missing SSH key), the commit stays local and Claude Code shows a message. Run `git push` to see the error.
 To turn auto-commit off, remove the hook from `.claude/settings.json` (or open `/hooks` in Claude Code).

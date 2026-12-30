@@ -1,5 +1,6 @@
-# Weekly dependency updates. Minor and patch updates come as one pull request and merge themselves
-# once CI passes (.github/workflows/dependabot-automerge.yml); major updates wait for a person.
+# Dependency updates. Minor and patch updates come grouped in one pull request per ecosystem and merge
+# themselves once CI passes (.github/workflows/dependabot-automerge.yml). Major updates come one per
+# pull request and wait for a person. The group names are what the auto-merge workflow looks for.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -21,7 +22,8 @@ updates:
     schedule:
       interval: monthly
     groups:
-      actions:
+      actions-minor-and-patch:
         patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: Update
