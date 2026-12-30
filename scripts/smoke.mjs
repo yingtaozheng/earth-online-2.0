@@ -296,6 +296,13 @@ async function freshStart(browser, url) {
   await tutorial.waitFor({ timeout: 4000 }).catch(() => check(false, 'no tutorial for a new player'));
   await shot(page, 'tutorial-welcome');
   for (let i = 0; i < 4; i++) await tutorial.getByRole('button', { name: 'Next' }).click();
+  // With sync configured, the last step offers email sign-in.
+  if ((await tutorial.getByRole('button', { name: 'Next' }).count()) > 0) {
+    await tutorial.getByRole('button', { name: 'Next' }).click();
+    check((await tutorial.locator('input[type=email]').count()) === 1, 'the sign-in step has no email field');
+    check((await tutorial.getByRole('link', { name: 'Terms of Use' }).count()) === 1, 'the sign-in step does not link the Terms');
+    await shot(page, 'tutorial-sign-in');
+  }
   check(await tutorial.getByRole('button', { name: 'Start my first check-in' }).isVisible(), 'the tutorial has no last step');
   await tutorial.getByRole('button', { name: 'Look around first' }).click();
   await tutorial.waitFor({ state: 'detached', timeout: 2000 }).catch(() => check(false, 'the tutorial did not close'));
