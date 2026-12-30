@@ -58,6 +58,7 @@ Tick the boxes (`[x]`) for what you want and add notes. Then ask Claude to "appl
 - [ ] **B14. Privacy filter**: replace friends' names with initials before sending your week to OpenAI.
 - [ ] **B15. Native app wrapper** (Capacitor for iOS/Android, Tauri for desktop) if you want app-store-style installs. The PWA already installs fine without it.
 - [ ] **B16. Optional daily mini check-in** (30 seconds) feeding the weekly one, for more accurate scoring.
+- [ ] **B17. Chinese and English versions** (the owner wants this): the interface, tutorial, Game Master replies, sign-in emails and legal pages in both languages, picked from the browser and switchable in Settings. Plan in ROADMAP §10.2.
 
 ## Part C: Decisions to confirm
 
