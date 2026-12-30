@@ -447,6 +447,28 @@ async function fullTour(browser, url, viewport, label, skin) {
   await page.context().close();
 }
 
+async function legalPages(browser, url) {
+  const page = await newPage(browser, { viewport: { width: 390, height: 844 } });
+  await page.goto(url);
+  await enterGame(page);
+
+  begin('legal: Settings links to the Terms and the Privacy Policy, and both open');
+  await tab(page, 'Settings');
+  for (const [name, heading] of [['Terms of Use', 'Terms of Use'], ['Privacy Policy', 'Privacy Policy']]) {
+    const link = page.locator('.legal-links a', { hasText: name });
+    check((await link.count()) === 1, `no "${name}" link in Settings`);
+    const href = await link.getAttribute('href');
+    const legal = await page.context().newPage();
+    const response = await legal.goto(new URL(href, url).href);
+    check(response?.ok(), `${name} page did not load`);
+    check((await legal.locator('h1').textContent()) === heading, `${name} page has the wrong heading`);
+    await noSideScroll(legal, name);
+    await shot(legal, `legal-${name.split(' ')[0].toLowerCase()}`);
+    await legal.close();
+  }
+  await page.context().close();
+}
+
 async function aiServices(browser, url) {
   const page = await newPage(browser, { save: seededSave('classic'), viewport: { width: 390, height: 844 } });
   await page.goto(url);
@@ -632,6 +654,7 @@ try {
   await freshStart(browser, url);
   await fullTour(browser, url, { width: 1280, height: 800 }, 'desktop', 'orbit');
   await fullTour(browser, url, { width: 390, height: 844 }, 'phone', 'classic');
+  await legalPages(browser, url);
   await aiServices(browser, url);
   await withCloudBuild((cloudUrl) => cloudSync(browser, cloudUrl));
 } catch (e) {

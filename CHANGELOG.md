@@ -10,6 +10,14 @@ bumps the major number, a new feature the minor, a fix the patch.
 ### Added
 
 - A six-stat radar chart at the top of the Character page. Hover or focus a corner to see that stat; select it for details.
+- Terms of Use and Privacy Policy pages, linked from Settings and the sync section. They describe what the app stores
+  today, including that synced check-in texts are not yet encrypted.
+
+### Fixed
+
+- ChatGPT check-ins failed because OpenAI shut down `gpt-5-mini`, the default model. The default is now `gpt-6-luna`,
+  and saves still set to a shut-down model move to it.
+- When an AI service says the chosen model doesn't exist, the message now says to pick another one in Settings.
 
 ## [1.2.1] - 2026-12-30
 

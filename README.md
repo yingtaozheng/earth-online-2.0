@@ -51,7 +51,7 @@ paste an API key and press **Connect**:
 
 | AI | Get a key | Default model |
 |---|---|---|
-| ChatGPT | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `gpt-5-mini` |
+| ChatGPT | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `gpt-6-luna` |
 | Gemini | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `gemini-3.8-flash` |
 | Claude | [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys) | `claude-haiku-5-5` |
 
@@ -151,6 +151,7 @@ src/
   components/           game clock, stat chips, history chart, modal, level guide, toasts
   components/skins/     start & goodbye screens: Orbit (WebGL Earth) and Classic
 supabase/schema.sql     database table and access rules for sync
+public/legal/           Terms of Use and Privacy Policy (static pages; update them whenever what we collect changes)
 public/earth.jpg        Earth texture for the Orbit skin
 scripts/smoke.mjs       browser smoke test
 scripts/nightly.mjs     nightly check (runs everything)

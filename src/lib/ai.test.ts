@@ -42,6 +42,15 @@ describe('AI services', () => {
     await expect(AI_PROVIDERS.gemini.complete('x', 'm', PROMPT)).rejects.toThrow('declined');
   });
 
+  it('says to pick another model when the service has none by that name', async () => {
+    mockFetch(404, { error: { message: 'The model `gpt-5-mini` does not exist or you do not have access to it.', code: 'model_not_found' } });
+    await expect(AI_PROVIDERS.openai.complete('k', 'gpt-5-mini', PROMPT)).rejects.toThrow('Pick another model in Settings');
+    mockFetch(404, { error: { code: 404, message: 'models/gemini-0 is not found for API version v1beta', status: 'NOT_FOUND' } });
+    await expect(AI_PROVIDERS.gemini.complete('k', 'gemini-0', PROMPT)).rejects.toThrow('Pick another model in Settings');
+    mockFetch(404, { type: 'error', error: { type: 'not_found_error', message: 'model: claude-0' } });
+    await expect(AI_PROVIDERS.claude.complete('k', 'claude-0', PROMPT)).rejects.toThrow('Pick another model in Settings');
+  });
+
   it('sends the Game Master to the chosen service', async () => {
     const state = createInitialState();
     state.settings.ai.provider = 'claude';
@@ -59,6 +68,13 @@ describe('AI settings in saves', () => {
     const state = normalizeState({ version: 1, settings: { openaiApiKey: 'sk-old', model: 'gpt-custom' } });
     expect(activeAi(state.settings.ai)).toMatchObject({ key: 'sk-old', model: 'gpt-custom' });
     expect(state.settings).not.toHaveProperty('openaiApiKey');
+  });
+
+  it('moves saves on a shut-down model to the current default, and keeps other choices', () => {
+    const old = normalizeState({ version: 1, settings: { openaiApiKey: 'sk-old', model: 'gpt-5-mini' } });
+    expect(old.settings.ai.models.openai).toBe('gpt-6-luna');
+    const chosen = normalizeState({ version: 1, settings: { ai: { provider: 'openai', models: { openai: 'gpt-6.1-terra' } } } });
+    expect(chosen.settings.ai.models.openai).toBe('gpt-6.1-terra');
   });
 
   it('leaves every key out of backups', () => {
