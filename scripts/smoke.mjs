@@ -156,6 +156,7 @@ async function mockCloud(context, db) {
     const reply = (json, status = 200) => route.fulfill({ status, headers: cors, json });
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (pathname.endsWith('/otp')) {
+      if (db.emailLimit) return reply({ code: 429, error_code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' }, 429);
       const { options } = JSON.parse(request.postData() || '{}');
       check(String(request.url()).includes('redirect_to=') || Boolean(options?.email_redirect_to), 'sign-in link would not lead back to the game');
       return reply({});
@@ -213,7 +214,11 @@ async function newPage(browser, { save, viewport, db }) {
     );
   }
   const page = await context.newPage();
-  page.on('console', (m) => m.type() === 'error' && check(false, `console error: ${m.text()}`));
+  page.on('console', (m) => {
+    // The browser logs every refused request; the email-limit step refuses one on purpose.
+    if (m.type() !== 'error' || (db?.emailLimit && m.text().includes('status of 429'))) return;
+    check(false, `console error: ${m.text()}`);
+  });
   page.on('pageerror', (e) => check(false, `page error: ${e.message}`));
   page.on('dialog', (d) => d.accept());
   return page;
@@ -558,6 +563,14 @@ async function cloudSync(browser, url) {
   await enterGame(phone);
   await tab(phone, 'Quests');
   await phone.locator('li.task', { hasText: 'phone-task' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'signing out lost data'));
+
+  begin('sync: the email limit is explained');
+  db.emailLimit = true;
+  await tab(phone, 'Settings');
+  await phone.getByLabel('Email', { exact: true }).fill('smoke@example.com');
+  await phone.getByRole('button', { name: 'Email me a sign-in link' }).click();
+  await phone.getByText('Too many sign-in emails were sent in the last hour').waitFor({ timeout: 4000 }).catch(() => check(false, 'no explanation of the email limit'));
+  db.emailLimit = false;
 
   begin('sync: a tablet signs in by opening the emailed link');
   const tablet = await newPage(browser, { viewport: { width: 820, height: 1180 }, db });

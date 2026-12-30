@@ -80,6 +80,13 @@ export async function watchUser(callback: (user: CloudUser | null) => void) {
 export async function sendCode(email: string) {
   const emailRedirectTo = location.origin + location.pathname;
   const { error } = await (await getClient()).auth.signInWithOtp({ email, options: { emailRedirectTo } });
+  if (error?.status === 429 && /email rate limit/i.test(error.message)) {
+    // Supabase's built-in sender allows a couple of emails an hour for the whole project, not per player.
+    throw new Error(
+      'Too many sign-in emails were sent in the last hour. The free email service allows only a couple an hour ' +
+        'for everyone, so try again later. Once signed in, a device stays signed in; there is no need to sign out.',
+    );
+  }
   if (error) throw error;
 }
 
