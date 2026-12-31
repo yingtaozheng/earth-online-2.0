@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- The tutorial's last step offers email sign-in, so a new character can sync to other devices right away.
+
 ### Changed
 
 - The six-stat radar has its own wide card below the character and "This week" cards, which are side by side again.
@@ -15,7 +19,6 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ### Added
 
-- The tutorial's last step offers email sign-in, so a new character can sync to other devices right away.
 - Every account with a confirmed email gets a permanent player number. The first 1,000 are Genesis players. Settings
   shows your player card, and "Share my card" shares it as a picture (or saves it where sharing isn't available).
 - A short tutorial for new players after the start screen: what the game is, the six attributes, the weekly
