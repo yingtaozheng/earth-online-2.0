@@ -7,9 +7,17 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- The top bar carries a Beta tag, and Settings shows the app's version with a link to what changed in it.
+
 ### Changed
 
 - Attribute balance: the large stat icon behind the hover card is easier to see.
+
+### Fixed
+
+- The start screens show the real version (the Orbit screen said "Ver 2.0").
 
 ## [1.5.0] - 2026-12-31
 

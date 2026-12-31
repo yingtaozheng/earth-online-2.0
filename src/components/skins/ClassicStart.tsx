@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { prefersReducedMotion, useSessionSummary, useStartFlow, type StartProps } from './shared';
+import { VERSION_LABEL } from '../../data/app';
 
 /** How long the opening animation runs before the Continue button appears. Matches the CSS delays under `.splash`. */
 const INTRO_MS = 3000;
@@ -40,6 +41,7 @@ export function ClassicStart({ onEnter, onDone, onIdle }: StartProps) {
           <span>EARTH ONLINE</span> <span className="splash-version">2.0</span>
         </h1>
         <p className="splash-tagline">Level up your real life</p>
+        <p className="splash-ver">{VERSION_LABEL}</p>
 
         <ul className="splash-boot">
           <li>

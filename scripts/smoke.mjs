@@ -6,11 +6,14 @@
 //   SMOKE_SHOTS=<dir>             also save a screenshot of every screen there
 //   SMOKE_HEADED=1                watch it run
 
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { build, preview } from 'vite';
+
+// What the app must show as its version (data/app.ts reads the same file at build time).
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 const SHOTS = process.env.SMOKE_SHOTS;
 const STORAGE_KEY = 'earth-online/v1';
@@ -315,6 +318,7 @@ async function freshStart(browser, url) {
   await page.goto(url);
   await page.locator(START).waitFor();
   check((await page.locator('.orbit').count()) === 1, 'a new game should open with the Orbit skin');
+  check((await page.locator('.orbit-meta').textContent())?.includes(`Ver ${VERSION} Beta`), `the Orbit start screen should show Ver ${VERSION} Beta`);
   const webgl = (await page.locator('canvas.orbit-earth').count()) === 1;
   console.log(`  (3D Earth: ${webgl ? 'WebGL' : 'flat fallback, no WebGL in this browser'})`);
   await shot(page, 'orbit-intro', 1300);
@@ -404,6 +408,10 @@ async function fullTour(browser, url, viewport, label, skin) {
   const page = await newPage(browser, { save: seededSave(skin), viewport });
   begin(`${label}: load a saved game`);
   await page.goto(url);
+  if (skin === 'classic') {
+    await page.locator('.splash[data-screen=start]').waitFor();
+    check((await page.locator('.splash-ver').textContent()) === `Ver ${VERSION} Beta`, `the Classic start screen should show Ver ${VERSION} Beta`);
+  }
   await enterGame(page);
 
   begin(`${label}: character page`);
@@ -580,6 +588,10 @@ async function legalPages(browser, url) {
   }
   const feedback = page.locator('.legal-links a', { hasText: 'Send feedback' });
   check((await feedback.getAttribute('href'))?.startsWith('mailto:support@earthlog.online'), 'Settings has no feedback link to support');
+  const version = page.locator('.legal-links .app-version');
+  check((await version.textContent())?.includes(`Ver ${VERSION} Beta`), `Settings should show Ver ${VERSION} Beta`);
+  check((await version.getAttribute('href'))?.endsWith(`/releases/tag/v${VERSION}`), 'the Settings version should link to its release notes');
+  check((await page.locator('.topbar .stage-tag').textContent()) === 'Beta', 'the top bar should carry a Beta tag');
   await page.context().close();
 }
 

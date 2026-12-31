@@ -9,6 +9,7 @@ import { MembershipSection } from '../components/MembershipSection';
 import { SKINS } from '../components/skins';
 import type { AiProviderId, Settings, SkinId } from '../types';
 import { AI_PROVIDER_IDS, SKIN_IDS } from '../types';
+import { RELEASE_URL, VERSION_LABEL } from '../data/app';
 
 export function SettingsPage({
   onReplayIntro,
@@ -120,6 +121,10 @@ export function SettingsPage({
         </a>
         {' · '}
         <a href={`mailto:${EMAIL.support}?subject=${encodeURIComponent('Earth Online feedback')}`}>Send feedback</a>
+        {' · '}
+        <a className="app-version" href={RELEASE_URL} target="_blank" rel="noopener" title="What's new in this version">
+          Earth Online {VERSION_LABEL}
+        </a>
       </p>
     </div>
   );
