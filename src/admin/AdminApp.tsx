@@ -20,6 +20,44 @@ const DURATIONS: { label: string; days: number | null }[] = [
   { label: '1 year', days: 365 },
   { label: 'Permanent', days: null },
 ];
+/** 30 days / 90 days / 1 year / permanent, or a number of days typed in. `days` null = permanent. */
+function DurationPicker({ label, days, onChange }: { label: string; days: number | null; onChange: (days: number | null) => void }) {
+  const preset = DURATIONS.some((d) => d.days === days);
+  const [custom, setCustom] = useState(!preset);
+  return (
+    <>
+      <select
+        aria-label={label}
+        value={custom ? 'custom' : String(days)}
+        onChange={(e) => {
+          const v = e.target.value;
+          setCustom(v === 'custom');
+          if (v !== 'custom') onChange(v === 'null' ? null : Number(v));
+          else onChange(days ?? 30);
+        }}
+      >
+        {DURATIONS.map((d) => (
+          <option key={d.label} value={String(d.days)}>
+            {d.label}
+          </option>
+        ))}
+        <option value="custom">Custom…</option>
+      </select>
+      {custom && (
+        <input
+          type="number"
+          aria-label={`${label} in days`}
+          min={1}
+          max={3650}
+          value={days ?? 30}
+          onChange={(e) => onChange(Math.max(1, Math.min(3650, Number(e.target.value) || 1)))}
+          style={{ width: 90 }}
+        />
+      )}
+    </>
+  );
+}
+
 const MAKE_ADMIN_SQL = `update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role": "admin"}' where email = 'you@example.com';`;
 
 const day = (iso: string | null) => (iso ? formatDay(iso) : '—');
@@ -323,17 +361,7 @@ function PlayerPanel({ user, onClose, onChanged }: { user: api.AdminUser; onClos
                   </option>
                 ))}
               </select>
-              <select
-                aria-label="Grant duration"
-                value={String(form.days)}
-                onChange={(e) => setForm({ ...form, days: e.target.value === 'null' ? null : Number(e.target.value) })}
-              >
-                {DURATIONS.map((d) => (
-                  <option key={d.label} value={String(d.days)}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
+              <DurationPicker label="Grant duration" days={form.days} onChange={(days) => setForm({ ...form, days })} />
               <select aria-label="Grant devices" value={form.maxDevices} onChange={(e) => setForm({ ...form, maxDevices: Number(e.target.value) })}>
                 {[1, 2, 3].map((n) => (
                   <option key={n} value={n}>
@@ -471,15 +499,11 @@ function KeysTab() {
             ))}
           </select>
         </label>
-        <label>
+        <label className="wide">
           Lasts
-          <select value={String(form.days)} onChange={(e) => setForm({ ...form, days: e.target.value === 'null' ? null : Number(e.target.value) })}>
-            {DURATIONS.map((d) => (
-              <option key={d.label} value={String(d.days)}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+          <span className="row admin-duration" style={{ flexWrap: 'nowrap' }}>
+            <DurationPicker label="Lasts" days={form.days} onChange={(days) => setForm({ ...form, days })} />
+          </span>
         </label>
         <label>
           Devices

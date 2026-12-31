@@ -750,6 +750,8 @@ async function adminConsole(browser, url) {
   begin('admin: making license keys');
   await page.getByRole('tab', { name: 'License keys' }).click();
   const keys = page.locator('[data-admin-tab=keys]');
+  await keys.getByLabel('Lasts', { exact: true }).selectOption('custom');
+  await keys.getByLabel('Lasts in days').fill('45');
   await keys.getByLabel('How many').fill('3');
   await keys.getByRole('button', { name: 'Make 3 codes' }).click();
   const fresh = keys.locator('[data-new-codes] pre');
@@ -760,6 +762,7 @@ async function adminConsole(browser, url) {
   const text = csv ? readFileSync(await csv.path(), 'utf8') : '';
   check(text.startsWith('code,tier,days') && codes.every((c) => text.includes(c)), 'the CSV does not hold the codes');
   check((await keys.locator('tbody tr').count()) === 3, 'the keys table does not list the new codes');
+  check((await keys.locator('tbody tr').first().textContent()).includes('45 days'), 'a custom length was not used');
   await shot(page, 'admin-keys');
   await keys.locator('tbody tr').first().getByRole('button', { name: 'Withdraw' }).click();
   await keys.locator('tbody tr.revoked').waitFor({ timeout: 3000 }).catch(() => check(false, 'withdrawing a code did not mark it'));

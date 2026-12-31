@@ -24,3 +24,4 @@
 .admin-ent { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--border); }
 .admin-grant { padding: 8px 0; border-top: 1px solid var(--border); }
 .admin-list { margin: 0; padding-left: 18px; }
+.admin-duration select { flex: 1; min-width: 0; }
