@@ -276,7 +276,7 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 .radar-pop.left::before { right: -2px; }
 .radar-pop.right::before { left: -2px; }
 /* The giant icon behind the card, half out of it: the stat's 法相. */
-.radar-pop-avatar { position: absolute; z-index: -1; top: -42px; font-size: 92px; line-height: 1; opacity: 0.16; }
+.radar-pop-avatar { position: absolute; z-index: -1; top: -42px; font-size: 92px; line-height: 1; opacity: 0.5; }
 .radar-pop.left .radar-pop-avatar { left: -26px; }
 .radar-pop.right .radar-pop-avatar { right: -26px; }
 .radar-pop-halo { position: absolute; z-index: -2; top: -48px; width: 104px; height: 104px; border-radius: 50%; border: 2px solid var(--stat-color); opacity: 0; }
@@ -312,8 +312,8 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 @keyframes radar-beam { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes radar-avatar {
   from { opacity: 0; transform: translateY(28px) scale(0.4); }
-  55% { opacity: 0.34; transform: translateY(-6px) scale(1.14); }
-  to { opacity: 0.16; transform: none; }
+  55% { opacity: 0.75; transform: translateY(-6px) scale(1.14); }
+  to { opacity: 0.5; transform: none; }
 }
 @keyframes radar-halo { from { opacity: 0.7; transform: scale(0.3); } to { opacity: 0; transform: scale(1.7); } }
 @keyframes radar-line { from { opacity: 0; transform: translateX(calc(var(--from) / 3)); } to { opacity: 1; transform: none; } }

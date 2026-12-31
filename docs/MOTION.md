@@ -18,8 +18,8 @@ What it looks like, in order:
 2. **Beam.** A 3px bar in the item's colour grows (`scaleY` 0 → 1, 420 ms, 60 ms delay) on the edge that faces
    where the panel came from.
 3. **法相 (the rising figure).** The item's icon, about 92px, sits behind the panel and half outside it. It rises
-   from `translateY(28px) scale(0.4)`, overshoots to `scale(1.14)` at 55% with opacity 0.34, and settles at
-   opacity 0.16 (680 ms, 70 ms delay, `cubic-bezier(0.2, 0.8, 0.3, 1.3)`).
+   from `translateY(28px) scale(0.4)`, overshoots to `scale(1.14)` at 55% with opacity 0.75, and settles at
+   opacity 0.5 (the owner's choice: clearly visible, not a watermark) (680 ms, 70 ms delay, `cubic-bezier(0.2, 0.8, 0.3, 1.3)`).
 4. **Halo.** A one-off ring in the item's colour around the figure, `scale` 0.3 → 1.7 while fading out (760 ms).
 5. **Lines one by one.** Header, value, description, footer fade in with a third of the slide, about 60 ms apart
    (delays 90 / 150 / 210 / 270 ms, 360 ms each).
