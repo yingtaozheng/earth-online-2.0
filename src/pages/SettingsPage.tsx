@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { AI_PROVIDERS, AiError, DEFAULT_PROVIDER } from '../lib/ai';
 import { normalizeState, toBackup } from '../lib/save';
 import { useGame } from '../state/store';
-import { LEGAL } from '../data/legal';
+import { EMAIL, LEGAL } from '../data/legal';
 import { cloudEnabled } from '../data/cloud';
 import { CloudSection } from './CloudSection';
 import { SKINS } from '../components/skins';
@@ -116,6 +116,8 @@ export function SettingsPage({
         <a href={LEGAL.privacy} target="_blank" rel="noopener">
           Privacy Policy
         </a>
+        {' · '}
+        <a href={`mailto:${EMAIL.support}?subject=${encodeURIComponent('Earth Online feedback')}`}>Send feedback</a>
       </p>
     </div>
   );

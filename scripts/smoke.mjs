@@ -522,6 +522,8 @@ async function legalPages(browser, url) {
     await shot(legal, `legal-${name.split(' ')[0].toLowerCase()}`);
     await legal.close();
   }
+  const feedback = page.locator('.legal-links a', { hasText: 'Send feedback' });
+  check((await feedback.getAttribute('href'))?.startsWith('mailto:support@earthlog.online'), 'Settings has no feedback link to support');
   await page.context().close();
 }
 
