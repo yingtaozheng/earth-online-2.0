@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- Attribute balance: hovering a corner of the radar on a wide screen raises a card beside the chart that says what the stat is for, with its value, this week's change and the class it leads to. The card slides in from that side while the stat's icon rises behind it.
+
 ## [1.4.0] - 2026-12-31
 
 ### Added

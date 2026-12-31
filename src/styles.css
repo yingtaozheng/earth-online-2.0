@@ -247,6 +247,90 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
   .radar-area { fill: none; stroke: CanvasText; }
   .radar-dot { fill: CanvasText; }
 }
+
+/* Hover card ("法相"): on a wide radar card, hovering or focusing a corner raises a card on that corner's side. It
+   slides in from the side, the stat's icon rises large behind it with a one-off halo, and the lines follow one by
+   one. Only opacity and transform are animated. Too narrow for side columns: no card, the caption explains instead. */
+.radar-figure { container: radar / inline-size; }
+.radar-pop { display: none; }
+.radar-pulse { fill: none; stroke: var(--stat-color); stroke-width: 2; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: radar-pulse 900ms ease-out both; }
+@keyframes radar-pulse { from { opacity: 0.8; transform: scale(1); } to { opacity: 0; transform: scale(3.2); } }
+
+@container radar (min-width: 700px) {
+  .radar-stage { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 420px) minmax(220px, 1fr); align-items: center; column-gap: 12px; }
+  .radar-stage .radar { grid-column: 2; grid-row: 1; max-width: none; }
+  .radar-pop { display: block; grid-row: 1; }
+  .radar-pop.left { grid-column: 1; justify-self: end; --from: -32px; }
+  .radar-pop.right { grid-column: 3; justify-self: start; --from: 32px; }
+  .radar-caption-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the card shows it */
+}
+
+.radar-pop {
+  position: relative; isolation: isolate; width: min(240px, 100%); padding: 16px 16px 14px;
+  border-radius: var(--radius); background: var(--surface); pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--stat-color) 45%, var(--border));
+  box-shadow: 0 16px 36px -14px color-mix(in srgb, var(--stat-color) 60%, transparent), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+/* A beam of the stat's color on the edge that faces the chart. */
+.radar-pop::before { content: ''; position: absolute; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: var(--stat-color); }
+.radar-pop.left::before { right: -2px; }
+.radar-pop.right::before { left: -2px; }
+/* The giant icon behind the card, half out of it: the stat's 法相. */
+.radar-pop-avatar { position: absolute; z-index: -1; top: -42px; font-size: 92px; line-height: 1; opacity: 0.16; }
+.radar-pop.left .radar-pop-avatar { left: -26px; }
+.radar-pop.right .radar-pop-avatar { right: -26px; }
+.radar-pop-halo { position: absolute; z-index: -2; top: -48px; width: 104px; height: 104px; border-radius: 50%; border: 2px solid var(--stat-color); opacity: 0; }
+.radar-pop.left .radar-pop-halo { left: -32px; }
+.radar-pop.right .radar-pop-halo { right: -32px; }
+.radar-pop-head { display: flex; align-items: baseline; gap: 8px; font-size: 16px; }
+.radar-pop-abbr { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }
+.radar-pop-value { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text); }
+.radar-pop-delta { font-size: 12px; font-weight: 700; }
+.radar-pop-delta.gain { color: var(--good); }
+.radar-pop-delta.loss { color: var(--bad); }
+.radar-pop-desc { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.radar-pop-class { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.radar-pop-class strong { color: var(--text); }
+
+.radar-pop.on { animation: radar-pop-in 460ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+.radar-pop.on::before { animation: radar-beam 420ms 60ms ease-out both; }
+.radar-pop.on .radar-pop-avatar { animation: radar-avatar 680ms 70ms cubic-bezier(0.2, 0.8, 0.3, 1.3) both; }
+.radar-pop.on .radar-pop-halo { animation: radar-halo 760ms 90ms ease-out both; }
+.radar-pop.on :is(.radar-pop-head, .radar-pop-value, .radar-pop-desc, .radar-pop-class) { animation: radar-line 360ms ease-out both; }
+.radar-pop.on .radar-pop-head { animation-delay: 90ms; }
+.radar-pop.on .radar-pop-value { animation-delay: 150ms; }
+.radar-pop.on .radar-pop-desc { animation-delay: 210ms; }
+.radar-pop.on .radar-pop-class { animation-delay: 270ms; }
+.radar-pop.off { animation: radar-pop-out 200ms ease-in both; }
+
+@keyframes radar-pop-in {
+  from { opacity: 0; transform: translateX(var(--from)) scale(0.92); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes radar-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(calc(var(--from) / 2)) scale(0.97); } }
+@keyframes radar-beam { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes radar-avatar {
+  from { opacity: 0; transform: translateY(28px) scale(0.4); }
+  55% { opacity: 0.34; transform: translateY(-6px) scale(1.14); }
+  to { opacity: 0.16; transform: none; }
+}
+@keyframes radar-halo { from { opacity: 0.7; transform: scale(0.3); } to { opacity: 0; transform: scale(1.7); } }
+@keyframes radar-line { from { opacity: 0; transform: translateX(calc(var(--from) / 3)); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-pulse, .radar-pop-halo { display: none; }
+  .radar-pop.on { animation: radar-fade 150ms ease-out both; }
+  .radar-pop.on::before, .radar-pop.on .radar-pop-avatar,
+  .radar-pop.on :is(.radar-pop-head, .radar-pop-value, .radar-pop-desc, .radar-pop-class) { animation: none; }
+  .radar-pop.off { animation: radar-fade 150ms ease-in reverse both; }
+}
+@keyframes radar-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (forced-colors: active) {
+  .radar-pop { border-color: CanvasText; }
+  .radar-pop::before { background: CanvasText; }
+  .radar-pulse { stroke: CanvasText; }
+}
 .bar { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
 .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.4s; }
 

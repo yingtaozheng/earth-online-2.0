@@ -321,6 +321,22 @@ async function freshStart(browser, url) {
   check((await page.locator('.radar .radar-dot').count()) === 6, 'the Character page has no six-stat radar');
   await page.locator('.radar-stat .radar-hit').first().hover();
   check((await page.locator('.radar-caption').textContent())?.includes('Intelligence'), 'hovering a radar corner does not name the stat');
+  const pop = page.locator('.radar-pop');
+  await pop.waitFor({ timeout: 1000 }).catch(() => check(false, 'hovering a radar corner on a wide screen raises no card'));
+  check((await pop.getAttribute('class'))?.includes('right on'), 'the top corner\'s card should come in on the right');
+  check((await pop.textContent())?.includes('Learning'), 'the radar card does not say what the stat is for');
+  await shot(page, 'radar-card', 800);
+  await page.locator('.radar-stat .radar-hit').nth(4).hover();
+  check((await pop.getAttribute('class'))?.includes('left on') && (await pop.textContent())?.includes('Social'), 'the card did not move to the hovered left-hand corner');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(300);
+  check((await pop.getAttribute('class'))?.includes('off'), 'the radar card stays up after the pointer leaves');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.radar-stat').first().focus();
+  check(!(await pop.isVisible()), 'the radar card shows on a phone, where it has no room beside the chart');
+  check((await page.locator('.radar-caption').textContent())?.includes('Learning'), 'on a phone the caption should explain the stat');
+  await page.locator('.radar-stat').first().blur();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await shot(page, 'character-fresh');
 
   begin('fresh start: Continue button after the intro');
