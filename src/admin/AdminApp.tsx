@@ -143,7 +143,9 @@ function PlayersTab() {
       <div className="spread">
         <h2 style={{ margin: 0 }}>Players</h2>
         <span className="small muted">
-          {users ? `${users.length} accounts · ` + PAID.map((t) => `${TIER_NAMES[t]} ${counts[t] ?? 0}`).join(' · ') : 'Loading…'}
+          {users
+            ? `${users.length} account${users.length === 1 ? '' : 's'} · ` + (['free', ...PAID] as const).map((t) => `${TIER_NAMES[t]} ${counts[t] ?? 0}`).join(' · ')
+            : 'Loading…'}
         </span>
       </div>
       <div className="row">
