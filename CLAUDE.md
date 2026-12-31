@@ -57,6 +57,7 @@ Before finishing a change, run `npm test` and `npm run build`. Both must pass. F
 - Plain CSS in `src/styles.css` with tokens on `:root`, a dark theme via `prefers-color-scheme`, and a `data-theme` override. No CSS framework.
 - Must work at a 390px phone width: below 640px the nav becomes a fixed bottom bar.
 - Destructive actions use `confirm()`. Text never uses series colors; stat identity is a colored dot or bar next to text (`StatChip`).
+- **Motion**: named animations live in `docs/MOTION.md` (M1 「法相 Dharma Rise」 is the radar hover card). Use a named one only when the owner asks for it by name; every other animation gets its own effect made for it. All animations: only `opacity` and `transform`, with `prefers-reduced-motion` and `forced-colors` fallbacks.
 - Tabs are routed via `location.hash` (`#character`, `#checkin`, `#quests`, `#history`, `#rules`, `#settings`).
 
 ## Repo workflow
