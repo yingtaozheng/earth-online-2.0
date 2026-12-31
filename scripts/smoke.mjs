@@ -166,7 +166,7 @@ async function mockCloud(context, db) {
       return reply(user);
     }
     if (pathname.endsWith('/verify')) {
-      if (request.postDataJSON().token !== '123456') return reply({ code: 403, msg: 'Token has expired or is invalid' }, 403);
+      if (request.postDataJSON().token !== '12345678') return reply({ code: 403, msg: 'Token has expired or is invalid' }, 403);
       return reply({ access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user });
     }
     if (pathname.endsWith('/logout')) {
@@ -296,6 +296,13 @@ async function freshStart(browser, url) {
   await tutorial.waitFor({ timeout: 4000 }).catch(() => check(false, 'no tutorial for a new player'));
   await shot(page, 'tutorial-welcome');
   for (let i = 0; i < 4; i++) await tutorial.getByRole('button', { name: 'Next' }).click();
+  // With sync configured, the last step offers email sign-in.
+  if ((await tutorial.getByRole('button', { name: 'Next' }).count()) > 0) {
+    await tutorial.getByRole('button', { name: 'Next' }).click();
+    check((await tutorial.locator('input[type=email]').count()) === 1, 'the sign-in step has no email field');
+    check((await tutorial.getByRole('link', { name: 'Terms of Use' }).count()) === 1, 'the sign-in step does not link the Terms');
+    await shot(page, 'tutorial-sign-in');
+  }
   check(await tutorial.getByRole('button', { name: 'Start my first check-in' }).isVisible(), 'the tutorial has no last step');
   await tutorial.getByRole('button', { name: 'Look around first' }).click();
   await tutorial.waitFor({ state: 'detached', timeout: 2000 }).catch(() => check(false, 'the tutorial did not close'));
@@ -572,7 +579,7 @@ async function cloudSync(browser, url) {
     await tab(page, 'Settings');
     await page.getByLabel('Email', { exact: true }).fill('smoke@example.com');
     await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-    await page.getByLabel('Code', { exact: true }).fill('123456');
+    await page.getByLabel('Code', { exact: true }).fill('12345678');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   };
   const addTask = async (page, title) => {

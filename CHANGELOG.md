@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- The tutorial's last step offers email sign-in, so a new character can sync to other devices right away.
+
 ### Changed
 
 - The six-stat radar has its own wide card below the character and "This week" cards, which are side by side again.

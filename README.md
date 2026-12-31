@@ -74,6 +74,8 @@ connected to the owner's project; for your own copy:
    back there; any other address is refused.
 3. To let anyone sign in, set up **custom SMTP** in **Authentication → Emails**. Supabase's built-in sender only
    delivers to your project's own team members, a couple of emails per hour, which is enough to try it yourself.
+   With custom SMTP the project can send 30 sign-in emails an hour (change it in **Authentication → Rate Limits**),
+   and the first-run tutorial offers sign-in as its last step (`SIGN_IN_IN_TUTORIAL` in `src/data/cloud.ts`).
    Once custom SMTP is on, paste the two templates from [`supabase/templates/`](supabase/templates/README.md) into
    **Magic link or OTP** and **Confirm sign up**: each email has a button and a code, which players can type in when the
    link opens in the wrong browser. (Free projects
