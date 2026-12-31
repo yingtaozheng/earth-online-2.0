@@ -136,6 +136,17 @@ describe('memberships', () => {
     expect(await call(ALICE, 'remove_my_device', [bobs.devices[0].id, null])).toEqual({ ok: false, error: 'missing' });
   });
 
+  it('does not count a paid tier for a caller that names no listed device, and lists at most 10', async () => {
+    expect((await call(ALICE, 'my_membership', [null, null])).deviceActive).toBe(false);
+    for (let i = 0; i < 12; i++) await call(ALICE, 'my_membership', [`spare-device-${i}-0123456789`, 'Spare']);
+    const crowded = await call(ALICE, 'my_membership', ['one-too-many-0123456789', 'Late']);
+    expect(crowded.devices).toHaveLength(10);
+    expect(crowded.deviceActive).toBe(false);
+    await db.exec(`delete from public.devices where user_id = '${ALICE}' and label in ('Spare', 'Late')`);
+    // The admin's view has no "this device".
+    expect((await admin('admin_user_detail', [ALICE])).membership.deviceActive).toBe(true);
+  });
+
   it('pauses redeeming after five wrong codes in a row', async () => {
     const [good] = await makeCodes([1, 'beta', 90, 1, 1, null, null]);
     // Bob's "used" attempt above was the first failure; four more make five.

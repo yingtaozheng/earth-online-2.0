@@ -9,6 +9,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ### Added
 
+- Memberships: Settings shows your tier (Free, Beta Tester, Pro or Developer) and the devices on your account, and takes license keys (EARTH-XXXX-XXXX-XXXX). A paid tier covers a set number of devices; you can remove one yourself every 30 days.
+- The player card shows your pass: Beta Tester Pass, Pro Pass or Lifetime Earth Pass.
 - The top bar carries a Beta tag, and Settings shows the app's version with a link to what changed in it.
 
 ### Changed

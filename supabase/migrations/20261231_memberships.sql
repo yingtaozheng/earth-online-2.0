@@ -3,9 +3,10 @@
 -- * A player's tier is the highest active entitlement: developer > pro > beta > free. Free needs no row.
 -- * Entitlements come from a source (redeem / admin now, payment later); the app only asks what tier someone has.
 -- * License keys look like EARTH-XXXX-XXXX-XXXX. Only their SHA-256 is stored; the code is shown once when made.
--- * Each device (a random ID in the browser, hashed here) is listed under its account. A paid tier counts on the
---   first `max_devices` devices by first use; later ones wait until one is removed. Players can remove one device
---   every 30 days; the admin can at any time.
+-- * Each device (a random ID in the browser, hashed here) is listed under its account, up to 10. A paid tier counts
+--   on the first `max_devices` devices by first use; later ones wait until one is removed. Players can remove one
+--   device every 30 days; the admin can at any time. This is what the app shows; anything that later spends money on
+--   a tier (the hosted Game Master) must check the device on the server too.
 -- * Five wrong codes in a row within 15 minutes pause redeeming for 15 minutes.
 -- * Everything goes through the functions below. Players only reach their own rows. Admin functions check
 --   app_metadata.role = 'admin' in the caller's token (set only in the database, see the end of this file) and
@@ -174,8 +175,10 @@ create or replace function public.audit(action text, target uuid, details jsonb)
   insert into public.admin_audit_log (admin_id, action, target_user, details) values (auth.uid(), action, target, details)
 $$;
 
--- What a player (or the admin, about a player) sees: tier, expiry and devices.
-create or replace function public.membership_of(uid uuid, this_device bigint) returns jsonb
+-- What a player (or the admin, about a player) sees: tier, expiry and devices. For a player (`for_player`), a paid
+-- tier applies only on a listed device within the limit; the admin's view has no "this device".
+drop function if exists public.membership_of(uuid, bigint);
+create or replace function public.membership_of(uid uuid, this_device bigint, for_player boolean default true) returns jsonb
   language plpgsql stable security definer set search_path = '' as $$
 declare
   ent public.entitlements;
@@ -190,7 +193,7 @@ begin
     'source', ent.source,
     'endsAt', ent.ends_at,
     'maxDevices', lim,
-    'deviceActive', this_device is null or lim is null or public.device_position(uid, this_device) <= lim,
+    'deviceActive', lim is null or (case when this_device is null then not for_player else public.device_position(uid, this_device) <= lim end),
     'nextUnbindAt', case when last_unbind > now() - interval '30 days' then last_unbind + interval '30 days' end,
     'devices', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -204,7 +207,7 @@ end $$;
 
 revoke execute on function public.tier_rank(text), public.current_entitlement(uuid), public.device_position(uuid, bigint),
   public.normalize_license_key(text), public.license_key_hash(text), public.random_license_key(),
-  public.audit(text, uuid, jsonb), public.membership_of(uuid, bigint), public.require_admin()
+  public.audit(text, uuid, jsonb), public.membership_of(uuid, bigint, boolean), public.require_admin()
   from public, anon, authenticated;
 grant execute on function public.is_admin() to authenticated;
 
@@ -222,10 +225,16 @@ begin
     raise exception 'Not signed in' using errcode = '42501';
   end if;
   if length(coalesce(device, '')) between 16 and 128 then
-    insert into public.devices (user_id, device_hash, label)
-    values (uid, encode(sha256(convert_to(device, 'UTF8')), 'hex'), left(coalesce(nullif(trim(label), ''), 'Device'), 60))
-    on conflict (user_id, device_hash) do update set last_seen = now()
+    update public.devices set last_seen = now()
+    where user_id = uid and device_hash = encode(sha256(convert_to(device, 'UTF8')), 'hex')
     returning id into did;
+    -- A new device is listed while the account has fewer than 10; past that it is not listed (and not counted).
+    if did is null and (select count(*) from public.devices where user_id = uid) < 10 then
+      insert into public.devices (user_id, device_hash, label)
+      values (uid, encode(sha256(convert_to(device, 'UTF8')), 'hex'), left(coalesce(nullif(trim(label), ''), 'Device'), 60))
+      on conflict (user_id, device_hash) do update set last_seen = now()
+      returning id into did;
+    end if;
   end if;
   return public.membership_of(uid, did);
 end $$;
@@ -353,7 +362,7 @@ create or replace function public.admin_user_detail(target uuid) returns jsonb
 begin
   perform public.require_admin();
   return jsonb_build_object(
-    'membership', public.membership_of(target, null),
+    'membership', public.membership_of(target, null, false),
     'entitlements', coalesce((select jsonb_agg(to_jsonb(e) order by e.created_at desc) from public.entitlements e where e.user_id = target), '[]'::jsonb),
     'redemptions', coalesce((
       select jsonb_agg(jsonb_build_object('at', r.at, 'ok', r.ok, 'reason', r.reason, 'hint', k.hint) order by r.at desc)
