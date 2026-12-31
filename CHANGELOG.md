@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Changed
+
+- The six-stat radar has its own wide card below the character and "This week" cards, which are side by side again.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added

@@ -59,7 +59,6 @@ export function CharacterPage({ go }: { go: (tab: Tab) => void }) {
               {xpForNext - xpIntoLevel} XP to Lv {level + 1}
             </span>
           </div>
-          <StatRadar stats={stats} thisWeek={thisWeek} onSelect={setDetail} />
         </div>
 
         <div className="card stack" style={{ gap: 8 }}>
@@ -79,6 +78,11 @@ export function CharacterPage({ go }: { go: (tab: Tab) => void }) {
             </button>
           )}
         </div>
+      </section>
+
+      <section className="section card radar-card">
+        <h2>Attribute balance</h2>
+        <StatRadar stats={stats} thisWeek={thisWeek} onSelect={setDetail} />
       </section>
 
       <section className="section">
