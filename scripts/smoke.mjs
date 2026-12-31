@@ -166,7 +166,7 @@ async function mockCloud(context, db) {
       return reply(user);
     }
     if (pathname.endsWith('/verify')) {
-      if (request.postDataJSON().token !== '123456') return reply({ code: 403, msg: 'Token has expired or is invalid' }, 403);
+      if (request.postDataJSON().token !== '12345678') return reply({ code: 403, msg: 'Token has expired or is invalid' }, 403);
       return reply({ access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user });
     }
     if (pathname.endsWith('/logout')) {
@@ -579,7 +579,7 @@ async function cloudSync(browser, url) {
     await tab(page, 'Settings');
     await page.getByLabel('Email', { exact: true }).fill('smoke@example.com');
     await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-    await page.getByLabel('Code', { exact: true }).fill('123456');
+    await page.getByLabel('Code', { exact: true }).fill('12345678');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   };
   const addTask = async (page, title) => {

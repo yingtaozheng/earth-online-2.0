@@ -146,7 +146,7 @@ export function SignIn() {
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="\s*[0-9]{6,10}\s*"
-            placeholder="123456"
+            placeholder="12345678"
             aria-label="Code"
             value={code}
             onChange={(e) => setCode(e.target.value)}
