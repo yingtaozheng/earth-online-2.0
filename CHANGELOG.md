@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Changed
+
+- Attribute balance: the large stat icon behind the hover card is easier to see.
+
 ## [1.5.0] - 2026-12-31
 
 ### Added
