@@ -225,8 +225,10 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 .player-card { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--radius); border: 2px solid var(--accent); background: var(--accent-bg); }
 .player-card-title { font-family: var(--mono); font-weight: 800; letter-spacing: 0.04em; color: var(--text); }
 .player-card-name { font-size: 20px; }
-/* Six-stat radar at the top of the Character page (components/StatRadar.tsx). */
-.radar-figure { grid-column: 1 / -1; margin: 0; }
+/* Six-stat radar in its own wide card, second on the Character page (components/StatRadar.tsx). */
+.radar-card h2 { margin: 0; }
+.radar-card .radar { max-width: 420px; }
+.radar-figure { margin: 0; }
 .radar { display: block; width: 100%; max-width: 340px; margin: 0 auto; overflow: visible; }
 .radar-ring, .radar-spoke, .radar-area, .radar-scale { pointer-events: none; } /* decoration: corners take the pointer */
 .radar-ring, .radar-spoke { fill: none; stroke: var(--grid); stroke-width: 1; }

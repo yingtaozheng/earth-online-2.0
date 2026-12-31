@@ -1,7 +1,7 @@
 # Sign-in email templates
 
 Supabase sends these two emails through custom SMTP (Resend), from `no-reply@earthlog.online`. They are not applied
-automatically: paste them into the dashboard after any change here. The current versions were pasted on 31 December
+automatically: paste them into the dashboard after any change here. The current versions (10-minute expiry) were pasted on 31 December
 2026. Paste a single-line copy (strip the indentation): the dashboard's editor re-indents every new line.
 
 | Supabase template | When it is sent | Subject | Body |
@@ -15,8 +15,8 @@ automatically: paste them into the dashboard after any change here. The current 
    replace the whole message body with the file's contents, and **Save**.
 2. Supabase → **Authentication → Emails → SMTP Settings**: sender email `no-reply@earthlog.online`, sender name
    `Earth Online`.
-3. Supabase → **Authentication → Sign In / Providers → Email**: keep **Email OTP Expiration** at `3600` seconds. The
-   emails say the button and code expire in 1 hour. **Email OTP length** is 8; the game's code box takes 6 to 10 digits.
+3. Supabase → **Authentication → Sign In / Providers → Email**: keep **Email OTP Expiration** at `600` seconds. The
+   emails say the button and code expire in 10 minutes. **Email OTP length** is 8; the game's code box takes 6 to 10 digits.
 4. Resend → **Domains → earthlog.online**: turn **open tracking** and **click tracking** off. Click tracking rewrites
    links and breaks the sign-in button; the Privacy Policy also says emails are not tracked.
 5. Sign in on the site with your own address and check that both the button and the code work.
