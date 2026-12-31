@@ -178,6 +178,10 @@ async function mockCloud(context, db) {
       check(request.headers().authorization === `Bearer ${token}`, 'profile request without the session');
       return reply(db.profile ? [db.profile] : []);
     }
+    if (pathname.includes('/rest/v1/rpc/')) {
+      check(request.headers().authorization === `Bearer ${token}`, 'membership request without the session');
+      return reply(membershipRpc(db, pathname.split('/').pop(), request.postDataJSON() ?? {}));
+    }
     if (pathname.endsWith('/rest/v1/saves')) {
       check(request.headers().authorization === `Bearer ${token}`, 'save request without the session');
       if (request.method() === 'GET') return reply(db.row ? [db.row] : []);
@@ -196,6 +200,35 @@ async function mockCloud(context, db) {
     check(false, `unexpected sync request ${request.method()} ${pathname}`);
     await route.abort();
   });
+}
+
+/** The memberships migration's three player functions, enough for the Settings section (one code works). */
+function membershipRpc(db, fn, body) {
+  const m = (db.membership ??= { tier: 'free', endsAt: null, maxDevices: null, devices: [], nextId: 1 });
+  const describe = () => {
+    const lim = m.tier === 'free' ? null : m.maxDevices;
+    const devices = m.devices.map((d, i) => ({
+      id: d.id, label: d.label, firstSeen: d.at, lastSeen: d.at, thisDevice: d.device === body.device, active: lim === null || i < lim,
+    }));
+    const here = devices.find((d) => d.thisDevice);
+    return { tier: m.tier, source: m.tier === 'free' ? null : 'redeem', endsAt: m.endsAt, maxDevices: lim, deviceActive: !here || here.active, nextUnbindAt: null, devices };
+  };
+  if (fn === 'my_membership') {
+    check(/^[0-9a-f]{32}$/.test(body.device ?? ''), 'the app sent no device ID');
+    if (!m.devices.some((d) => d.device === body.device)) m.devices.push({ id: m.nextId++, device: body.device, label: body.label, at: new Date().toISOString() });
+    return describe();
+  }
+  if (fn === 'redeem_license_key') {
+    if (body.code !== 'EARTH-BETA-2345-6789') return { ok: false, error: 'invalid' };
+    Object.assign(m, { tier: 'beta', maxDevices: 1, endsAt: new Date(Date.now() + 90 * 86_400_000).toISOString() });
+    return { ok: true, membership: describe() };
+  }
+  if (fn === 'remove_my_device') {
+    m.devices = m.devices.filter((d) => d.id !== body.device_id);
+    return { ok: true, membership: describe() };
+  }
+  check(false, `unexpected database function ${fn}`);
+  return null;
 }
 
 async function newPage(browser, { save, viewport, db, tutorial = false }) {
@@ -636,6 +669,29 @@ async function cloudSync(browser, url) {
   await laptop.locator('[data-sync]').scrollIntoViewIfNeeded();
   await shot(laptop, 'sync-laptop');
 
+  begin('membership: Free to start, a Beta code, and the pass on the card');
+  const membership = laptop.locator('.membership');
+  await membership.waitFor({ timeout: 4000 }).catch(() => check(false, 'no Membership section after signing in'));
+  check((await membership.locator('.tier-chip').textContent()) === 'Free', 'a new account should be on Free');
+  check((await membership.locator('.device-row').count()) === 1 && (await membership.locator('.device-row').textContent()).includes('This device'), 'this device is not listed');
+  const keyBox = laptop.getByLabel('License key');
+  await keyBox.fill('earth beta 2345 678');
+  check((await keyBox.inputValue()) === 'EARTH-BETA-2345-678', 'the code box does not format what is typed');
+  await laptop.getByRole('button', { name: 'Redeem' }).click();
+  check((await membership.getByRole('status').textContent())?.includes('EARTH-XXXX-XXXX-XXXX'), 'a short code is not explained');
+  await keyBox.fill('EARTH-WXYZ-2345-6789');
+  await laptop.getByRole('button', { name: 'Redeem' }).click();
+  await membership.getByText("That code doesn't exist").waitFor({ timeout: 3000 }).catch(() => check(false, 'a wrong code is not explained'));
+  await keyBox.fill('earthbeta23456789');
+  await laptop.getByRole('button', { name: 'Redeem' }).click();
+  await membership.getByText('Code redeemed.').waitFor({ timeout: 3000 }).catch(() => check(false, 'redeeming a good code said nothing'));
+  check((await membership.locator('.tier-chip').textContent()) === 'Beta Tester', 'the tier did not change to Beta Tester');
+  check((await keyBox.inputValue()) === '', 'the code box was not cleared');
+  check((await laptop.locator('.player-card-pass').textContent()) === 'Beta Tester Pass', 'the player card has no Beta Tester Pass');
+  check((await membership.locator('[data-device-active=true]').count()) === 1, 'the laptop should count towards the Beta tier');
+  await membership.scrollIntoViewIfNeeded();
+  await shot(laptop, 'membership-laptop');
+
   begin('sync: a new phone gets the character');
   const phone = await newPage(browser, { viewport: { width: 390, height: 844 }, db });
   await phone.goto(url);
@@ -646,6 +702,16 @@ async function cloudSync(browser, url) {
   await signIn(phone);
   await synced(phone);
   await noSideScroll(phone, 'settings with sync');
+
+  begin('membership: a second device waits for a place, and gets one when the first is removed');
+  const phoneMembership = phone.locator('.membership');
+  await phoneMembership.locator('[data-device-waiting]').waitFor({ timeout: 4000 }).catch(() => check(false, 'the phone should wait for a device place'));
+  await phoneMembership.scrollIntoViewIfNeeded();
+  await shot(phone, 'membership-phone-waiting');
+  await phoneMembership.locator('.device-row', { hasNotText: 'This device' }).getByRole('button', { name: 'Remove' }).click();
+  await phoneMembership.locator('[data-device-waiting]').waitFor({ state: 'detached', timeout: 3000 }).catch(() => check(false, 'removing the laptop did not free its place'));
+  check((await phoneMembership.locator('.device-row').count()) === 1, 'the removed device is still listed');
+  await noSideScroll(phone, 'settings with membership');
   await tab(phone, 'Character');
   check((await phone.locator('h1').first().textContent())?.includes('Smoke Tester'), 'the character did not arrive');
   check((await phone.locator('.toast').count()) === 0, 'progress from another device was announced as new');

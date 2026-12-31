@@ -222,6 +222,14 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 .level { font-size: 28px; font-weight: 800; }
 
 /* Player card in Settings → sync (components/PlayerCard.tsx). */
+/* Settings → Membership */
+.tier-chip { font-weight: 700; letter-spacing: 0.04em; }
+.tier-chip.paid { border-color: var(--accent); background: var(--accent-bg); color: var(--text); }
+.device-list { gap: 6px; }
+.device-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
+.device-row > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.device-dates { flex-basis: 100%; }
+.player-card-pass { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
 .player-card { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--radius); border: 2px solid var(--accent); background: var(--accent-bg); }
 .player-card-title { font-family: var(--mono); font-weight: 800; letter-spacing: 0.04em; color: var(--text); }
 .player-card-name { font-size: 20px; }

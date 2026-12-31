@@ -1,8 +1,11 @@
-// Everything that talks to Supabase: email sign-in (link or code) and the one row that holds a player's save.
+// Everything that talks to Supabase: email sign-in (link or code), the one row that holds a player's save, the
+// player number and the membership.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLOUD, cloudEnabled } from '../data/cloud';
 import type { CloudSave } from '../types';
+import { deviceId, deviceLabel } from './device';
+import type { Membership } from './membership';
 import type { PlayerProfile } from './player';
 
 const SESSION_KEY = 'earth-online/auth';
@@ -153,4 +156,33 @@ export async function fetchProfile(userId: string): Promise<PlayerProfile | null
   } catch {
     return null;
   }
+}
+
+/**
+ * This account's membership, listing this device under it. Null when it can't be read (offline, or the database does
+ * not have the memberships migration yet). Never throws, like fetchProfile.
+ */
+export async function fetchMembership(): Promise<Membership | null> {
+  try {
+    const { data, error } = await (await getClient()).rpc('my_membership', { device: deviceId(), label: deviceLabel(navigator.userAgent) });
+    return error || !data ? null : (data as Membership);
+  } catch {
+    return null;
+  }
+}
+
+export type MembershipResult = { ok: true; membership: Membership } | { ok: false; error: string; retryAt?: string };
+
+/** Redeems a license key. Refusals (wrong code, too many tries…) come back as `{ ok: false }`; other failures throw. */
+export async function redeemLicenseKey(code: string): Promise<MembershipResult> {
+  const { data, error } = await (await getClient()).rpc('redeem_license_key', { code, device: deviceId() });
+  if (error) throw error;
+  return data as MembershipResult;
+}
+
+/** Removes one of this account's devices. Refused (`error: 'wait'`) within 30 days of removing a counted one. */
+export async function removeMyDevice(id: number): Promise<MembershipResult> {
+  const { data, error } = await (await getClient()).rpc('remove_my_device', { device_id: id, device: deviceId() });
+  if (error) throw error;
+  return data as MembershipResult;
 }
