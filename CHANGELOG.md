@@ -7,6 +7,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-31
+
 ### Added
 
 - Attribute balance: hovering a corner of the radar on a wide screen raises a card beside the chart that says what the stat is for, with its value, this week's change and the class it leads to. The card slides in from that side while the stat's icon rises behind it.
@@ -86,7 +88,8 @@ First numbered release: the app as it has been running on `main`.
 - Installable offline PWA; data stays in the browser, with JSON backup export and import.
 - Deploys to GitHub Pages and, optionally, Hostinger.
 
-[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.2.0...v1.2.1
