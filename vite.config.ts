@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: './',
   plugins: [react()],
+  // Two pages: the game, and the admin console at admin/ (its code never loads for players).
+  build: { rollupOptions: { input: { main: 'index.html', admin: 'admin/index.html' } } },
   test: {
     environment: 'node',
   },

@@ -20,8 +20,8 @@ export interface CloudRow {
 }
 
 let client: Promise<SupabaseClient> | null = null;
-/** Loaded on first use, so players who never sign in don't download it. */
-function getClient() {
+/** Loaded on first use, so players who never sign in don't download it. The admin console shares it (and the session). */
+export function getClient() {
   client ??= import('@supabase/supabase-js')
     .then(({ createClient }) =>
       createClient(CLOUD.url, CLOUD.key, {
