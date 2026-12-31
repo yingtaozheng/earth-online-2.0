@@ -76,8 +76,9 @@ connected to the owner's project; for your own copy:
    delivers to your project's own team members, a couple of emails per hour, which is enough to try it yourself.
    With custom SMTP the project can send 30 sign-in emails an hour (change it in **Authentication → Rate Limits**),
    and the first-run tutorial offers sign-in as its last step (`SIGN_IN_IN_TUTORIAL` in `src/data/cloud.ts`).
-   Optional, once custom SMTP is on: add `{{ .Token }}` to the **Magic link or OTP** and **Confirm sign up** templates
-   so the email also shows a code, which players can type in when the link opens in the wrong browser. (Free projects
+   Once custom SMTP is on, paste the two templates from [`supabase/templates/`](supabase/templates/README.md) into
+   **Magic link or OTP** and **Confirm sign up**: each email has a button and a code, which players can type in when the
+   link opens in the wrong browser. (Free projects
    created after June 3, 2026 cannot edit templates without custom SMTP; the default emails contain only the link.)
 4. Copy the project URL and the **publishable** key (`sb_publishable_…`) into `src/data/cloud.ts`, commit and deploy.
    Both are public by design. Never use a secret or `service_role` key there.

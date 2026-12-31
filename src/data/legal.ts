@@ -4,3 +4,10 @@ export const LEGAL = {
   terms: './legal/terms.html',
   privacy: './legal/privacy.html',
 } as const;
+
+// Who to write to. Sign-in emails come from no-reply@earthlog.online (Supabase custom SMTP through Resend), which
+// nobody reads; replies and requests go to support. admin@ is the owner's own account for third-party services.
+export const EMAIL = {
+  support: 'support@earthlog.online',
+  contact: 'contact@earthlog.online',
+} as const;
