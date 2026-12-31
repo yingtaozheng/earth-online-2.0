@@ -57,6 +57,7 @@ Before finishing a change, run `npm test` and `npm run build`. Both must pass. F
 - Plain CSS in `src/styles.css` with tokens on `:root`, a dark theme via `prefers-color-scheme`, and a `data-theme` override. No CSS framework.
 - Must work at a 390px phone width: below 640px the nav becomes a fixed bottom bar.
 - Destructive actions use `confirm()`. Text never uses series colors; stat identity is a colored dot or bar next to text (`StatChip`).
+- **Motion style**: the owner's reference is the radar hover card (`.radar-pop` in `styles.css`); new reveals (unlocks, level-ups, detail panels) follow it rather than a new style. Things come in from the side they belong to with a small overshoot (about 450 ms, `cubic-bezier(0.2, 0.9, 0.3, 1.25)`). A large faint icon rises behind them (scale 0.4 → 1.14 → 1, opacity peaks then settles near 0.16) with a one-off halo. A beam in the item's colour grows on the edge facing where it came from. Lines follow about 60 ms apart. Leaving is a quick fade with half the slide (about 200 ms). Animate only `opacity` and `transform`, and give every animation a `prefers-reduced-motion` fallback (a plain fade) and a `forced-colors` one.
 - Tabs are routed via `location.hash` (`#character`, `#checkin`, `#quests`, `#history`, `#rules`, `#settings`).
 
 ## Repo workflow
