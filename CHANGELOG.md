@@ -7,8 +7,11 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
 ### Added
 
+- Settings has a "Send feedback" link that writes to support@earthlog.online.
 - The tutorial's last step offers email sign-in, so a new character can sync to other devices right away.
 
 ### Changed
@@ -79,7 +82,8 @@ First numbered release: the app as it has been running on `main`.
 - Installable offline PWA; data stays in the browser, with JSON backup export and import.
 - Deploys to GitHub Pages and, optionally, Hostinger.
 
-[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.1.0...v1.2.0
