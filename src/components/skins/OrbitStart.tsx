@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { EarthCanvas, easeInOut, type EarthHandle, type EarthViewSpec, type Easing } from './EarthCanvas';
 import { prefersReducedMotion, useSessionSummary, useStartFlow, type StartProps } from './shared';
+import { VERSION_LABEL } from '../../data/app';
 
 /** Timeline in ms. The CSS under `.orbit` uses the same numbers. */
 const INTRO_MS = 3400; // camera settles, then title and controls fade in
@@ -84,7 +85,7 @@ export function OrbitStart({ onEnter, onDone, onIdle }: StartProps) {
       <div className="orbit-shade" aria-hidden />
 
       <div className="orbit-meta">
-        Earth Online · Ver 2.0
+        Earth Online · {VERSION_LABEL}
         <br />
         <b className="orbit-day">Day {session.day}</b> · Week of {session.week}
       </div>

@@ -12,6 +12,7 @@ import { QuestsPage } from './pages/QuestsPage';
 import { RulesPage } from './pages/RulesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { useGame } from './state/store';
+import { APP_STAGE, VERSION_LABEL } from './data/app';
 
 const TABS = [
   { id: 'character', label: 'Character', icon: '⚔️' },
@@ -162,6 +163,11 @@ function Shell({
             <img src="./icon.svg" alt="" />
             <div>
               EARTH ONLINE 2.0
+              {APP_STAGE && (
+                <span className="stage-tag" title={VERSION_LABEL}>
+                  {APP_STAGE}
+                </span>
+              )}
               <small>Level up your real life</small>
             </div>
           </div>
