@@ -1245,7 +1245,7 @@ end $$;
 -- How a player is named in warnings and lists: their email, or "guest" and the start of their account id.
 create or replace function public.ai_who(uid uuid) returns text
   language sql stable security definer set search_path = '' as $$
-  select coalesce(u.email, 'guest ' || left(u.id::text, 8)) from auth.users u where u.id = uid
+  select coalesce(nullif(u.email, ''), 'guest ' || left(u.id::text, 8)) from auth.users u where u.id = uid
 $$;
 
 -- Every warning that holds right now. `key` identifies it for the once-a-day email.
