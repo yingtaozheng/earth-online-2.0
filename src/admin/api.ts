@@ -143,7 +143,7 @@ export interface TierLimits {
 export interface AiConfig {
   enabled: boolean;
   models: Record<string, { id: string; input: number; output: number; reasoning: string | null }>;
-  tiers: Record<'free' | 'beta' | 'pro' | 'developer', TierLimits>;
+  tiers: Record<'guest' | 'free' | 'beta' | 'pro' | 'developer', TierLimits>;
   promptOverhead: number;
   ipPerDay: number;
   dailyNotifyUsd: number;
@@ -158,8 +158,12 @@ export interface AiOverview {
   stopAt: number;
   sitePaused: boolean;
   enabled: boolean;
+  /** Signed-out players using Earth Online AI (anonymous accounts), this month. */
+  guests?: { accounts: number; month: number; requests: number };
   topUsers: { email: string; playerNo: number | null; cost: number; requests: number }[];
   alerts: { kind: string; email?: string; text: string }[];
+  /** Warnings emailed to the owner today (UTC). */
+  emailed?: { text: string; at: string }[];
 }
 
 export const aiOverview = () => rpc<AiOverview>('admin_ai_overview');

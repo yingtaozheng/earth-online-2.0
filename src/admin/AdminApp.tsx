@@ -486,7 +486,8 @@ const TIER_FIELDS: { key: keyof api.TierLimits; label: string; step?: number }[]
   { key: 'monthlyCost', label: 'Monthly cost cap ($)', step: 0.01 },
   { key: 'maxOutput', label: 'Output cap (tokens)' },
 ];
-const TIER_KEYS = ['free', 'beta', 'pro', 'developer'] as const;
+const TIER_KEYS = ['guest', 'free', 'beta', 'pro', 'developer'] as const;
+const AI_TIER_LABELS: Record<(typeof TIER_KEYS)[number], string> = { guest: 'Guest', ...TIER_NAMES };
 
 function AiTab() {
   const [overview, setOverview] = useState<api.AiOverview | null>(null);
@@ -544,6 +545,15 @@ function AiTab() {
               <span className="small muted">This month</span>
               <strong>{api.usd(overview.month)}</strong>
             </div>
+            {overview.guests && (
+              <div data-ai-guests>
+                <span className="small muted">Guests this month</span>
+                <strong>{api.usd(overview.guests.month)}</strong>
+                <span className="small muted">
+                  {overview.guests.requests} requests · {overview.guests.accounts} guest accounts
+                </span>
+              </div>
+            )}
             <div>
               <span className="small muted">Status</span>
               <strong>{!overview.enabled ? 'Switched off' : overview.sitePaused ? 'Paused for today' : 'Running'}</strong>
@@ -558,6 +568,11 @@ function AiTab() {
                 {a.text}
               </div>
             ))}
+            <span className="small muted">
+              {overview.emailed?.length
+                ? `Emailed to admin@earthlog.online today: ${overview.emailed.length}.`
+                : 'New warnings are emailed to admin@earthlog.online, each once a day.'}
+            </span>
           </div>
           {overview.topUsers.length > 0 && (
             <div className="admin-table-wrap">
@@ -596,7 +611,7 @@ function AiTab() {
                 <tr>
                   <th />
                   {TIER_KEYS.map((t) => (
-                    <th key={t}>{TIER_NAMES[t]}</th>
+                    <th key={t}>{AI_TIER_LABELS[t]}</th>
                   ))}
                 </tr>
               </thead>
@@ -610,8 +625,8 @@ function AiTab() {
                           type="number"
                           min={0}
                           step={f.step ?? 1}
-                          aria-label={`${TIER_NAMES[t]} ${f.label}`}
-                          value={String(config.tiers[t][f.key] ?? '')}
+                          aria-label={`${AI_TIER_LABELS[t]} ${f.label}`}
+                          value={String(config.tiers[t]?.[f.key] ?? '')}
                           onChange={(e) => setTier(t, f.key, num(e.target.value))}
                         />
                       </td>
@@ -622,7 +637,7 @@ function AiTab() {
                   <td>Model</td>
                   {TIER_KEYS.map((t) => (
                     <td key={t}>
-                      <select aria-label={`${TIER_NAMES[t]} model`} value={config.tiers[t].model} onChange={(e) => setTier(t, 'model', e.target.value)}>
+                      <select aria-label={`${AI_TIER_LABELS[t]} model`} value={config.tiers[t]?.model ?? ''} onChange={(e) => setTier(t, 'model', e.target.value)}>
                         {Object.keys(config.models).map((m) => (
                           <option key={m} value={m}>
                             {m}
@@ -637,8 +652,8 @@ function AiTab() {
                   {TIER_KEYS.map((t) => (
                     <td key={t}>
                       <select
-                        aria-label={`${TIER_NAMES[t]} at the cost cap`}
-                        value={config.tiers[t].fallback ?? ''}
+                        aria-label={`${AI_TIER_LABELS[t]} at the cost cap`}
+                        value={config.tiers[t]?.fallback ?? ''}
                         onChange={(e) => setTier(t, 'fallback', e.target.value || undefined)}
                       >
                         <option value="">Stop</option>
@@ -783,7 +798,7 @@ function KeysTab() {
           <select value={form.tier} onChange={(e) => setForm({ ...form, tier: e.target.value as api.PaidTier })}>
             {PAID.map((t) => (
               <option key={t} value={t}>
-                {TIER_NAMES[t]}
+                {AI_TIER_LABELS[t]}
               </option>
             ))}
           </select>

@@ -8,6 +8,7 @@ const OWNER = '00000000-0000-0000-0000-000000000001';
 const FREE = '00000000-0000-0000-0000-000000000002';
 const PRO = '00000000-0000-0000-0000-000000000003';
 const BETA = '00000000-0000-0000-0000-000000000004';
+const GUEST = '00000000-0000-0000-0000-000000000005';
 const PHONE = 'phone-device-0123456789abcdef';
 const LAPTOP = 'laptop-device-0123456789abcdef';
 
@@ -21,10 +22,11 @@ const age = (uid: string, interval = '11 seconds') =>
   t.db.exec(`update public.ai_usage set started_at = started_at - interval '${interval}' where user_id = '${uid}'`);
 
 beforeAll(async () => {
-  t = await testDb(['20261230_player_numbers.sql', '20261231_restart_player_numbers.sql', '20261231_memberships.sql', '20270101_hosted_ai.sql']);
+  t = await testDb(['20261230_player_numbers.sql', '20261231_restart_player_numbers.sql', '20261231_memberships.sql', '20270101_hosted_ai.sql', '20270101_hosted_ai_guests.sql']);
   await t.db.exec(`insert into auth.users (id, email, email_confirmed_at) values
     ('${OWNER}', 'owner@example.com', now()), ('${FREE}', 'free@example.com', now()),
     ('${PRO}', 'pro@example.com', now()), ('${BETA}', 'beta@example.com', now())`);
+  await t.db.exec(`insert into auth.users (id, is_anonymous) values ('${GUEST}', true)`);
   await t.load();
   await t.load(); // running the migrations twice is harmless
   await t.call(admin, 'admin_grant', [PRO, 'pro', 365, 1, null]);
@@ -150,6 +152,28 @@ describe('hosted AI', () => {
     expect((await begin(BETA)).error).not.toBe('blocked');
   });
 
+  it('gives guests (anonymous accounts) the small guest allowance, whatever they hold', async () => {
+    // Even an entitlement on a guest account changes nothing (redeeming is refused for guests anyway).
+    await t.db.exec(`insert into public.entitlements (user_id, tier, source, max_devices, ends_at) values ('${GUEST}', 'pro', 'admin', 3, now() + interval '1 year')`);
+    const u = await t.call({ user: GUEST }, 'my_ai_usage', [PHONE]);
+    expect(u).toMatchObject({ tier: 'guest', deviceWaiting: false, model: 'luna', chars: 3000 });
+    expect(u.limits).toEqual({ checkin: 1, quests: 1, rules: 3 });
+    const first = await begin(GUEST);
+    expect(first).toMatchObject({ ok: true, tier: 'guest', maxOutput: 1000 });
+    await finish(first.usageId, 100, 100);
+    await age(GUEST, '1 minute');
+    expect(await begin(GUEST)).toMatchObject({ ok: false, error: 'limit', limit: 1, tier: 'guest' });
+    // Guests never count as devices on anyone's list.
+    expect((await t.db.query(`select count(*)::int as n from public.devices where user_id = '${GUEST}'`)).rows).toEqual([{ n: 0 }]);
+    // The admin edits the guest allowance like any tier, and it is checked the same way.
+    const cfg = await t.call(admin, 'admin_ai_settings');
+    await expect(t.call(admin, 'admin_set_ai_settings', [{ ...cfg, tiers: { ...cfg.tiers, guest: { ...cfg.tiers.guest, rules: null } } }])).rejects.toThrow(/tiers.guest.rules must be a number/);
+    await t.call(admin, 'admin_set_ai_settings', [{ ...cfg, tiers: { ...cfg.tiers, guest: { ...cfg.tiers.guest, checkin: 2 } } }]);
+    expect((await begin(GUEST)).ok).toBe(true);
+    const overview = await t.call(admin, 'admin_ai_overview');
+    expect(overview.guests).toMatchObject({ accounts: 1, requests: 2 });
+  });
+
   it('shows the admin costs and warnings, and stops everyone at the daily site cap', async () => {
     const values = Array.from({ length: 21 }, () => `('${BETA}', 'quests', 'beta', 'gpt-6-luna', 0.1, 0.5, 'error', 0, now() - interval '10 minutes')`);
     await t.db.exec(`insert into public.ai_usage (user_id, kind, tier, model, input_price, output_price, status, cost_usd, started_at) values ${values.join(', ')}`);
@@ -162,7 +186,7 @@ describe('hosted AI', () => {
       values ('${OWNER}', 'checkin', 'free', 'gpt-6-luna', 0.1, 0.5, 'ok', 10)`);
     overview = await t.call(admin, 'admin_ai_overview');
     expect(overview).toMatchObject({ sitePaused: true });
-    expect(overview.alerts.some((a: { kind: string }) => a.kind === 'site_cost')).toBe(true);
+    expect(overview.alerts.some((a: { kind: string }) => a.kind === 'site_paused')).toBe(true);
     expect(await begin(PRO)).toEqual({ ok: false, error: 'site_paused' });
     expect((await t.call({ user: PRO }, 'my_ai_usage', [PHONE])).sitePaused).toBe(true);
 
@@ -172,6 +196,22 @@ describe('hosted AI', () => {
     expect(pro.aiBlocked).toBe(false);
     const log = await t.call(admin, 'admin_audit_log_recent', [50]);
     for (const action of ['set_ai_settings', 'block_ai', 'unblock_ai']) expect(log.map((a: { action: string }) => a.action)).toContain(action);
+  });
+
+  it('lists warnings for the email once per day, and only to the server', async () => {
+    await expect(t.as({ user: FREE }, 'select public.ai_alerts_pending()')).rejects.toThrow(/permission denied/);
+    await expect(t.as(admin, 'select public.ai_alerts()')).rejects.toThrow(/permission denied/);
+    const pending = await t.call('service', 'ai_alerts_pending');
+    const keys = pending.map((a: { key: string }) => a.key);
+    expect(keys).toContain('site_paused');
+    expect(keys).toContain(`burst:${BETA}`);
+    await t.call('service', 'ai_alerts_sent', [JSON.stringify(pending.slice(0, 1))]);
+    const left = await t.call('service', 'ai_alerts_pending');
+    expect(left).toHaveLength(pending.length - 1);
+    expect(left.map((a: { key: string }) => a.key)).not.toContain(pending[0].key);
+    expect((await t.call(admin, 'admin_ai_overview')).emailed).toHaveLength(1);
+    // Marking the same warning twice is harmless.
+    await t.call('service', 'ai_alerts_sent', [JSON.stringify(pending.slice(0, 1))]);
   });
 
   it('can switch the hosted AI off for everyone', async () => {

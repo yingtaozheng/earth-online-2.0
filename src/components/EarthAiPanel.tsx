@@ -1,18 +1,17 @@
-import { MODEL_NAMES, formatReset, usageLines } from '../lib/hostedAi';
-import { TIER_NAMES } from '../lib/membership';
-import { useAiUsage } from '../state/aiUsage';
+import { AI_TIER_NAMES, MODEL_NAMES, formatReset, usageLines } from '../lib/hostedAi';
+import { GUEST, useAiUsage } from '../state/aiUsage';
 import { useSync } from '../state/sync';
 
-/** Settings → Game Master AI → Earth Online AI: no key, a sign-in and this tier's allowance. */
+/** Settings → Game Master AI → Earth Online AI: no key, and this tier's allowance (a guest's when signed out). */
 export function EarthAiPanel() {
   const { user } = useSync();
-  const usage = useAiUsage(user?.id ?? null);
+  const usage = useAiUsage(user?.id ?? GUEST);
 
   return (
-    <div className="stack earth-ai" data-earth-ai={user ? 'signed-in' : 'signed-out'}>
+    <div className="stack earth-ai" data-earth-ai={user ? 'signed-in' : 'guest'}>
       <div className="spread">
         <strong>Earth Online AI</strong>
-        <span className={`chip ${user ? 'good' : ''}`}>{user ? '● Ready' : '○ Sign in to use'}</span>
+        <span className="chip good">{user ? '● Ready' : '● Ready as a guest'}</span>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
         No API key needed: Earth Online pays for it, within a weekly allowance that depends on your tier. Your weekly text
@@ -21,14 +20,15 @@ export function EarthAiPanel() {
       </p>
       {!user && (
         <div className="notice small">
-          Free for signed-in players. Sign in under <strong>Sync between devices</strong> above, or pick one of the services
-          below with your own key.
+          Without signing in you use it as a guest, with a small weekly allowance (shown here after your first request). Sign in under{' '}
+          <strong>Sync between devices</strong> above for a bigger free allowance, or pick one of the services below with your
+          own key.
         </div>
       )}
-      {user && usage && (
+      {usage && (
         <>
           <div className="row small">
-            <span className={`chip tier-chip ${usage.tier !== 'free' ? 'paid' : ''}`}>{TIER_NAMES[usage.tier]}</span>
+            <span className={`chip tier-chip ${usage.tier !== 'free' && usage.tier !== 'guest' ? 'paid' : ''}`}>{AI_TIER_NAMES[usage.tier]}</span>
             <span className="muted">
               {MODEL_NAMES[usage.model] ?? usage.model} · notes up to {usage.chars.toLocaleString()} characters
             </span>

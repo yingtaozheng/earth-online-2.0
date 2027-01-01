@@ -7,8 +7,12 @@ import { TIER_NAMES, type Tier } from './membership';
 export type AiKind = 'checkin' | 'quests' | 'rules';
 
 /** What Settings shows, from my_ai_usage (and returned with every reply). */
+/** The allowance an account gets: its membership tier, or "guest" for a player who hasn't signed in. */
+export type AiTier = Tier | 'guest';
+export const AI_TIER_NAMES: Record<AiTier, string> = { guest: 'Guest', ...TIER_NAMES };
+
 export interface AiUsage {
-  tier: Tier;
+  tier: AiTier;
   deviceWaiting: boolean;
   enabled: boolean;
   sitePaused: boolean;
@@ -29,7 +33,7 @@ export interface HostedError {
   message?: string;
   kind?: AiKind;
   limit?: number;
-  tier?: Tier;
+  tier?: AiTier;
   chars?: number;
   resetAt?: string;
   retryAt?: string;
@@ -52,16 +56,17 @@ export const kindName = (kind: AiKind, n: number) => KIND_NAMES[kind][n === 1 ? 
 const OWN_KEY = 'You can use your own API key meanwhile (Settings → Game Master AI).';
 
 export function hostedErrorText(e: HostedError): string {
-  const tier = e.tier ? TIER_NAMES[e.tier] : 'your tier';
+  const tier = e.tier ? AI_TIER_NAMES[e.tier] : 'your tier';
+  const guest = e.tier === 'guest' ? ' Sign in (Settings → Sync between devices) for a bigger free allowance.' : '';
   switch (e.error) {
     case 'sign_in':
-      return 'Earth Online AI is free for signed-in players. Sign in under Settings → Sync between devices, or pick your own AI service.';
+      return 'Earth Online AI could not start a guest session. Sign in under Settings → Sync between devices, or pick your own AI service.';
     case 'limit': {
       const kind = e.kind ?? 'checkin';
       const period = kind === 'rules' ? 'this month' : 'in the last 7 days';
       const when = e.resetAt ? ` Another frees up on ${kind === 'rules' ? formatDay(e.resetAt) : formatReset(e.resetAt)}.` : '';
       const device = e.deviceWaiting ? ' (This device is on Free because your membership is in use on your other devices.)' : '';
-      return `You've used all ${e.limit} ${kindName(kind, e.limit ?? 2)} ${period} on ${tier}.${when}${device} ${OWN_KEY}`;
+      return `You've used all ${e.limit} ${kindName(kind, e.limit ?? 2)} ${period} on ${tier}.${when}${device}${guest} ${OWN_KEY}`;
     }
     case 'too_soon':
       return 'One moment: wait a few seconds before asking the Game Master again.';
@@ -70,7 +75,7 @@ export function hostedErrorText(e: HostedError): string {
     case 'too_long':
       return `Your notes are too long for Earth Online AI on ${tier}: keep them under ${e.chars?.toLocaleString() ?? 'the limit'} characters, or use your own API key.`;
     case 'cost':
-      return `You've reached this month's Earth Online AI allowance on ${tier}.${e.resetAt ? ` It resets on ${formatDay(e.resetAt)}.` : ''} ${OWN_KEY}`;
+      return `You've reached this month's Earth Online AI allowance on ${tier}.${e.resetAt ? ` It resets on ${formatDay(e.resetAt)}.` : ''}${guest} ${OWN_KEY}`;
     case 'ip':
       return `Too many Earth Online AI requests from this network today. Try again tomorrow. ${OWN_KEY}`;
     case 'site_paused':

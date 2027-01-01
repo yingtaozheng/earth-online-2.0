@@ -152,12 +152,22 @@ async function mockCloud(context, db) {
   const part = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: user.id, exp })}.${part('sig')}`;
+  // A guest: the anonymous account Earth Online AI makes for a signed-out player.
+  const guest = { id: '00000000-0000-0000-0000-00000000000b', email: '', aud: 'authenticated', is_anonymous: true, app_metadata: { provider: 'anonymous' } };
+  const guestToken = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: guest.id, exp, is_anonymous: true })}.${part('sig')}`;
+
   db.link = `access_token=${token}&expires_in=3600&expires_at=${exp}&refresh_token=r&token_type=bearer&type=magiclink`;
   await context.route(`${CLOUD_URL}/**`, async (route) => {
     const request = route.request();
     const { pathname, searchParams } = new URL(request.url());
     const reply = (json, status = 200) => route.fulfill({ status, headers: cors, json });
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const asGuest = request.headers().authorization === `Bearer ${guestToken}`;
+    if (pathname.endsWith('/signup')) {
+      check(!request.postDataJSON()?.email, 'a guest sign-up sent an email address');
+      db.guests = (db.guests ?? 0) + 1;
+      return reply({ access_token: guestToken, refresh_token: 'g', token_type: 'bearer', expires_in: 3600, expires_at: exp, user: guest });
+    }
     if (pathname.endsWith('/otp')) {
       if (db.emailLimit) return reply({ code: 429, error_code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' }, 429);
       const { options } = JSON.parse(request.postData() || '{}');
@@ -178,21 +188,22 @@ async function mockCloud(context, db) {
       return route.fulfill({ status: 204, headers: cors });
     }
     if (pathname.endsWith('/functions/v1/game-master')) {
-      check(request.headers().authorization === `Bearer ${token}`, 'Earth Online AI request without the session');
+      check(asGuest || request.headers().authorization === `Bearer ${token}`, 'Earth Online AI request without a session');
       const body = request.postDataJSON();
       check(/^[0-9a-f]{32}$/.test(body.device ?? ''), 'Earth Online AI request without the device ID');
-      const usage = membershipRpc(db, 'my_ai_usage', body);
+      const usage = aiUsage(db, asGuest);
       if (usage.used[body.kind] >= usage.limits[body.kind]) {
-        return reply({ error: 'limit', kind: body.kind, limit: usage.limits[body.kind], tier: 'free', resetAt: new Date(Date.now() + 5 * 86_400_000).toISOString() }, 429);
+        return reply({ error: 'limit', kind: body.kind, limit: usage.limits[body.kind], tier: usage.tier, resetAt: new Date(Date.now() + 5 * 86_400_000).toISOString() }, 429);
       }
-      db.aiUsed[body.kind]++;
+      (asGuest ? db.guestUsed : db.aiUsed)[body.kind]++;
       const payload = body.schemaName === 'quest_suggestions' ? MOCK_QUESTS : MOCK_ANALYSIS;
-      return reply({ text: JSON.stringify(payload), model: 'gpt-6-luna', tier: 'free', usage: membershipRpc(db, 'my_ai_usage', body) });
+      return reply({ text: JSON.stringify(payload), model: 'gpt-6-luna', tier: usage.tier, usage: aiUsage(db, asGuest) });
     }
     if (pathname.endsWith('/rest/v1/profiles')) {
       check(request.headers().authorization === `Bearer ${token}`, 'profile request without the session');
       return reply(db.profile ? [db.profile] : []);
     }
+    if (pathname.endsWith('/rest/v1/rpc/my_ai_usage') && asGuest) return reply(aiUsage(db, true));
     if (pathname.includes('/rest/v1/rpc/')) {
       check(request.headers().authorization === `Bearer ${token}`, 'membership request without the session');
       return reply(membershipRpc(db, pathname.split('/').pop(), request.postDataJSON() ?? {}));
@@ -217,6 +228,14 @@ async function mockCloud(context, db) {
   });
 }
 
+/** my_ai_usage for the signed-in account (Free or its tier) or for the guest account. */
+function aiUsage(db, guest) {
+  const used = guest ? (db.guestUsed ??= { checkin: 0, quests: 0, rules: 0 }) : (db.aiUsed ??= { checkin: 0, quests: 0, rules: 0 });
+  return { tier: guest ? 'guest' : (db.membership?.tier ?? 'free'), deviceWaiting: false, enabled: true, sitePaused: false, blocked: false, model: 'luna',
+    costCapReached: false, chars: 3000, limits: guest ? { checkin: 1, quests: 1, rules: 3 } : { checkin: 2, quests: 1, rules: 10 }, used: { ...used },
+    nextFree: { checkin: null, quests: null, rules: null } };
+}
+
 /** The memberships migration's three player functions, enough for the Settings section (one code works). */
 function membershipRpc(db, fn, body) {
   const m = (db.membership ??= { tier: 'free', endsAt: null, maxDevices: null, devices: [], nextId: 1 });
@@ -229,11 +248,7 @@ function membershipRpc(db, fn, body) {
     return { tier: m.tier, source: m.tier === 'free' ? null : 'redeem', endsAt: m.endsAt, maxDevices: lim, deviceActive: !here || here.active, nextUnbindAt: null, devices };
   };
   if (fn.startsWith('admin_')) return adminRpc(db, fn, body, describe);
-  if (fn === 'my_ai_usage') {
-    const used = (db.aiUsed ??= { checkin: 0, quests: 0, rules: 0 });
-    return { tier: m.tier, deviceWaiting: false, enabled: true, sitePaused: false, blocked: false, model: 'luna', costCapReached: false,
-      chars: 3000, limits: { checkin: 2, quests: 1, rules: 10 }, used: { ...used }, nextFree: { checkin: null, quests: null, rules: null } };
-  }
+  if (fn === 'my_ai_usage') return aiUsage(db, false);
   if (fn === 'my_membership') {
     check(/^[0-9a-f]{32}$/.test(body.device ?? ''), 'the app sent no device ID');
     if (!m.devices.some((d) => d.device === body.device)) m.devices.push({ id: m.nextId++, device: body.device, label: body.label, at: new Date().toISOString() });
@@ -313,13 +328,15 @@ function adminRpc(db, fn, body, describe) {
       return a.audit;
     case 'admin_ai_overview':
       return { today: 0.42, month: 3.1, requestsToday: 12, notifyAt: 5, stopAt: 10, sitePaused: false, enabled: true,
+        guests: { accounts: 3, month: 0.0021, requests: 5 },
         topUsers: [{ email: 'smoke@example.com', playerNo: 1, cost: 0.0123, requests: 4 }],
-        alerts: [{ kind: 'burst', email: 'smoke@example.com', text: '25 hosted AI requests in the last hour' }] };
+        alerts: [{ kind: 'burst', email: 'smoke@example.com', text: '25 hosted AI requests in the last hour' }],
+        emailed: [{ text: '25 hosted AI requests in the last hour', at: new Date().toISOString() }] };
     case 'admin_ai_settings':
       return (a.aiConfig ??= {
         enabled: true,
         models: { luna: { id: 'gpt-6-luna', input: 0.1, output: 0.5, reasoning: 'none' }, terra: { id: 'gpt-6.1-terra', input: 1, output: 5, reasoning: 'none' } },
-        tiers: Object.fromEntries(['free', 'beta', 'pro', 'developer'].map((t) => [t, { checkin: 2, quests: 1, rules: 10, chars: 3000, interval: 10, concurrent: 1, monthlyCost: 0.05, maxOutput: 1000, model: 'luna' }])),
+        tiers: Object.fromEntries(['guest', 'free', 'beta', 'pro', 'developer'].map((t) => [t, { checkin: 2, quests: 1, rules: 10, chars: 3000, interval: 10, concurrent: 1, monthlyCost: 0.05, maxOutput: 1000, model: 'luna' }])),
         promptOverhead: 12000, ipPerDay: 30, dailyNotifyUsd: 5, dailyStopUsd: 10,
       });
     case 'admin_set_ai_settings':
@@ -458,12 +475,15 @@ async function freshStart(browser, url) {
   await page.keyboard.press('Escape');
   await tutorial.waitFor({ state: 'detached', timeout: 2000 }).catch(() => check(false, 'Esc does not close the tutorial'));
 
-  begin('fresh start: Earth Online AI is the default and asks a signed-out player to sign in');
+  begin('fresh start: Earth Online AI is the default and works for a signed-out player as a guest');
   check((await page.getByRole('radio', { name: /^Earth Online AI/ }).getAttribute('aria-checked')) === 'true', 'a new game does not start on Earth Online AI');
-  check(await page.locator('[data-earth-ai=signed-out]').isVisible(), 'Settings does not explain that Earth Online AI needs a sign-in');
+  check(await page.locator('[data-earth-ai=guest]').isVisible(), 'Settings does not explain the guest allowance');
   await tab(page, 'Check-in');
-  check(await page.getByText('Earth Online AI is free once you sign in.').isVisible(), 'the check-in page does not ask for a sign-in');
-  check(await page.getByRole('button', { name: 'Send to Game Master' }).isDisabled(), 'a signed-out player can send to Earth Online AI');
+  await page.locator('textarea').fill('Mon: read.');
+  check(await page.getByRole('button', { name: 'Send to Game Master' }).isEnabled(), 'a signed-out player cannot send to Earth Online AI');
+  check((await page.locator('[data-char-count]').textContent())?.includes('/ 3,000 characters'), 'a guest does not see the note limit');
+  check(!(await page.evaluate(() => localStorage.getItem('earth-online/guest'))), 'a guest account was made before the player asked the Game Master');
+  await page.locator('textarea').fill('');
   await tab(page, 'Character');
   check((await page.locator('h1').first().textContent())?.includes('Player One'), 'character name missing');
   check((await attributeValues(page)).join() === '10,10,10,10,10,10', 'a new character should start at 10 everywhere');
@@ -807,11 +827,14 @@ async function adminConsole(browser, url) {
   const aiTab = page.locator('[data-admin-tab=ai]');
   await aiTab.getByText('$0.42').waitFor({ timeout: 3000 }).catch(() => check(false, "the AI tab does not show today's cost"));
   check((await aiTab.locator('[data-ai-alerts]').textContent()).includes('25 hosted AI requests'), 'the AI tab does not show warnings');
+  check((await aiTab.locator('[data-ai-alerts]').textContent()).includes('Emailed to admin@earthlog.online today: 1'), 'the AI tab does not say which warnings were emailed');
+  check((await aiTab.locator('[data-ai-guests]').textContent()).includes('3 guest accounts'), 'the AI tab does not show guest use');
+  await aiTab.getByLabel('Guest Check-ins / 7 days').fill('1');
   await aiTab.getByLabel('Free Check-ins / 7 days').fill('3');
   await aiTab.getByLabel('Pro at the cost cap').selectOption('luna');
   await aiTab.getByRole('button', { name: 'Save settings' }).click();
   await aiTab.getByText('Saved.').waitFor({ timeout: 3000 }).catch(() => check(false, 'saving the AI settings said nothing'));
-  check(db.adminState.aiConfig.tiers.free.checkin === 3 && db.adminState.aiConfig.tiers.pro.fallback === 'luna', 'the AI settings were not sent');
+  check(db.adminState.aiConfig.tiers.free.checkin === 3 && db.adminState.aiConfig.tiers.pro.fallback === 'luna' && db.adminState.aiConfig.tiers.guest.checkin === 1, 'the AI settings were not sent');
   await shot(page, 'admin-ai');
 
   begin('admin: making license keys');
@@ -852,6 +875,44 @@ async function adminConsole(browser, url) {
   await page.getByRole('tab', { name: 'Players' }).click();
   await row.waitFor();
   await noSideScroll(page, 'admin console');
+  await page.context().close();
+}
+
+async function guestAi(browser, url) {
+  begin('Earth Online AI as a guest: no sign-in, a small allowance, nothing synced');
+  const db = { row: null, writes: 0 };
+  const page = await newPage(browser, { viewport: { width: 390, height: 844 }, db });
+  await page.goto(url);
+  await enterGame(page);
+  await tab(page, 'Check-in');
+  await page.locator('textarea').fill('Mon: gym. Tue: read.');
+  await page.getByRole('button', { name: 'Send to Game Master' }).click();
+  await page.getByText('A sturdy week, adventurer.').waitFor({ timeout: 4000 }).catch(() => check(false, 'no reply from Earth Online AI for a guest'));
+  check(db.guests === 1 && db.guestUsed.checkin === 1, 'the check-in did not go through a guest account');
+  check(!(await page.evaluate(() => localStorage.getItem('earth-online/auth'))), 'the guest session was stored as a sign-in');
+  await tab(page, 'Settings');
+  const panel = page.locator('[data-earth-ai=guest]');
+  await panel.getByText('Check-ins: 1 of 1 in the last 7 days').waitFor({ timeout: 3000 }).catch(() => check(false, 'Settings does not show the guest allowance'));
+  check((await panel.locator('.tier-chip').textContent()) === 'Guest', 'the allowance is not labelled Guest');
+  check((await page.locator('[data-sync=signed-out]').count()) === 1, 'using Earth Online AI as a guest signed the player in');
+  await panel.scrollIntoViewIfNeeded();
+  await shot(page, 'earth-ai-guest');
+  await noSideScroll(page, 'guest Earth Online AI panel');
+  db.aiLimitExpected = true;
+  await tab(page, 'Check-in');
+  await page.locator('textarea').fill('Wed: swim.');
+  await page.getByRole('button', { name: 'Send to Game Master' }).click();
+  await page.getByText(/on Guest\..*Sign in .* for a bigger free allowance/).waitFor({ timeout: 3000 }).catch(() => check(false, 'a guest at the limit is not told to sign in'));
+  // After a reload the same guest account answers (still at its limit).
+  await page.reload();
+  await enterGame(page);
+  await tab(page, 'Check-in');
+  await page.locator('textarea').fill('Thu: rest.');
+  await page.getByRole('button', { name: 'Send to Game Master' }).click();
+  await page.getByText(/on Guest\./).waitFor({ timeout: 3000 }).catch(() => check(false, 'no answer after a reload'));
+  db.aiLimitExpected = false;
+  check(db.guests === 1, 'a second guest account was made instead of reusing the first');
+  check(db.writes === 0, 'a guest uploaded a save');
   await page.context().close();
 }
 
@@ -948,7 +1009,7 @@ async function cloudSync(browser, url) {
   await laptop.locator('li.suggestion').first().waitFor({ timeout: 3000 }).catch(() => check(false, 'no quests from Earth Online AI'));
   db.aiLimitExpected = true;
   await laptop.getByRole('button', { name: /^Suggest/ }).click();
-  await laptop.getByText(/used all 1 quest suggestion in the last 7 days on Free/).waitFor({ timeout: 3000 }).catch(() => check(false, 'the used-up allowance is not explained'));
+  await laptop.getByText(/used all 1 quest suggestion in the last 7 days on Beta Tester/).waitFor({ timeout: 3000 }).catch(() => check(false, 'the used-up allowance is not explained'));
   await shot(laptop, 'earth-ai-limit');
   db.aiLimitExpected = false;
   await tab(laptop, 'Settings');
@@ -1077,6 +1138,7 @@ try {
   await legalPages(browser, url);
   await aiServices(browser, url);
   await withCloudBuild(async (cloudUrl) => {
+    await guestAi(browser, cloudUrl);
     await cloudSync(browser, cloudUrl);
     await adminConsole(browser, cloudUrl);
   });
