@@ -702,7 +702,15 @@ async function legalPages(browser, url) {
   check((await feedback.getAttribute('href'))?.startsWith('mailto:support@earthlog.online'), 'Settings has no feedback link to support');
   const version = page.locator('.legal-links .app-version');
   check((await version.textContent())?.includes(`Ver ${VERSION} Beta`), `Settings should show Ver ${VERSION} Beta`);
-  check((await version.getAttribute('href'))?.endsWith(`/releases/tag/v${VERSION}`), 'the Settings version should link to its release notes');
+  const anchor = `v${VERSION.replace(/\./g, '-')}`;
+  check((await version.getAttribute('href')) === `./changelog.html#${anchor}`, "the Settings version should link to this version on the What's new page");
+  const [notes] = await Promise.all([page.context().waitForEvent('page'), version.click()]);
+  await notes.waitForLoadState();
+  await notes.locator(`h2#${anchor}`).waitFor({ timeout: 3000 }).catch(() => check(false, "the What's new page has no section for this version"));
+  check((await notes.locator('article li').count()) > 5, "the What's new page lists no changes");
+  check(!(await notes.locator('article').textContent()).includes('Unreleased'), "the What's new page shows unreleased changes");
+  await shot(notes, 'whats-new');
+  await notes.close();
   check((await page.locator('.topbar .stage-tag').textContent()) === 'Beta', 'the top bar should carry a Beta tag');
   await page.context().close();
 }

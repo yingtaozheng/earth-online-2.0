@@ -10,6 +10,7 @@ bumps the major number, a new feature the minor, a fix the patch.
 ### Added
 
 - Earth Online AI: a Game Master that needs no API key. Once you sign in it's the default, free within a weekly allowance that depends on your tier (Free: 2 check-ins and 1 quest suggestion per 7 days). Settings shows what you've used, and the check-in page shows how long your notes can be. Your own ChatGPT, Gemini or Claude key still works as before.
+- A "What's new" page on the site lists every version's changes; the version in Settings opens it at the current one.
 
 ## [1.6.0] - 2027-01-01
 

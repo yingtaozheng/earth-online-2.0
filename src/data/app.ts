@@ -10,5 +10,6 @@ export const APP_STAGE: 'Beta' | null = 'Beta';
 /** "Ver 1.5.1 Beta" */
 export const VERSION_LABEL = `Ver ${APP_VERSION}${APP_STAGE ? ` ${APP_STAGE}` : ''}`;
 
-/** This version's release notes. */
-export const RELEASE_URL = `https://github.com/yingtaozheng/earth-online-2.0/releases/tag/v${APP_VERSION}`;
+/** This version's notes on the site's own "What's new" page (changelog.html, built from CHANGELOG.md), which works
+ *  whether or not the GitHub repository is public. */
+export const RELEASE_URL = `./changelog.html#v${APP_VERSION.replace(/\./g, '-')}`;
