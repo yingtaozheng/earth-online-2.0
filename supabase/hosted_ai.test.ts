@@ -22,7 +22,7 @@ const age = (uid: string, interval = '11 seconds') =>
   t.db.exec(`update public.ai_usage set started_at = started_at - interval '${interval}' where user_id = '${uid}'`);
 
 beforeAll(async () => {
-  t = await testDb(['20261230_player_numbers.sql', '20261231_restart_player_numbers.sql', '20261231_memberships.sql', '20270101_hosted_ai.sql', '20270101_hosted_ai_guests.sql']);
+  t = await testDb(['20261230_player_numbers.sql', '20261231_restart_player_numbers.sql', '20261231_memberships.sql', '20270101_hosted_ai.sql', '20270101_hosted_ai_guests.sql', '20270101_guests_no_devices.sql']);
   await t.db.exec(`insert into auth.users (id, email, email_confirmed_at) values
     ('${OWNER}', 'owner@example.com', now()), ('${FREE}', 'free@example.com', now()),
     ('${PRO}', 'pro@example.com', now()), ('${BETA}', 'beta@example.com', now())`);
@@ -163,7 +163,8 @@ describe('hosted AI', () => {
     await finish(first.usageId, 100, 100);
     await age(GUEST, '1 minute');
     expect(await begin(GUEST)).toMatchObject({ ok: false, error: 'limit', limit: 1, tier: 'guest' });
-    // Guests never count as devices on anyone's list.
+    // Guests never count as devices on anyone's list, even through my_membership.
+    await t.call({ user: GUEST, anonymous: true }, 'my_membership', [PHONE, 'Phone']);
     expect((await t.db.query(`select count(*)::int as n from public.devices where user_id = '${GUEST}'`)).rows).toEqual([{ n: 0 }]);
     // The admin edits the guest allowance like any tier, and it is checked the same way.
     const cfg = await t.call(admin, 'admin_ai_settings');

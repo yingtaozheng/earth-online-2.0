@@ -13,17 +13,23 @@ create table if not exists public.saves (
 -- The app's key is public, so these rules are what keeps players out of each other's saves.
 alter table public.saves enable row level security;
 
+-- Guests (anonymous accounts for Earth Online AI) share the `authenticated` role, so the rules also require a real
+-- account (20270101_guests_no_saves.sql).
 drop policy if exists "read own save" on public.saves;
 create policy "read own save" on public.saves
-  for select to authenticated using ((select auth.uid()) = user_id);
+  for select to authenticated
+  using ((select auth.uid()) = user_id and not coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false));
 
 drop policy if exists "create own save" on public.saves;
 create policy "create own save" on public.saves
-  for insert to authenticated with check ((select auth.uid()) = user_id);
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id and not coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false));
 
 drop policy if exists "update own save" on public.saves;
 create policy "update own save" on public.saves
-  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+  for update to authenticated
+  using ((select auth.uid()) = user_id and not coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false))
+  with check ((select auth.uid()) = user_id and not coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false));
 
 revoke all on public.saves from anon, authenticated;
 grant select, insert, update on public.saves to authenticated;
@@ -58,9 +64,11 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+-- Guests (anonymous accounts) are left out, as for saves (20270101_guests_no_saves.sql).
 drop policy if exists "read own profile" on public.profiles;
 create policy "read own profile" on public.profiles
-  for select to authenticated using ((select auth.uid()) = user_id);
+  for select to authenticated
+  using ((select auth.uid()) = user_id and not coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false));
 
 -- Players can only read their own row; numbers are handed out by the trigger below, never by the app.
 revoke all on public.profiles from anon, authenticated;
@@ -1365,4 +1373,37 @@ begin
       from public.ai_alert_log l where l.day = (now() at time zone 'utc')::date
     ), '[]'::jsonb)
   );
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------
+
+-- Guests (anonymous accounts for Earth Online AI) share the `authenticated` role, so they could call my_membership.
+-- They can't get a membership, so it now lists no device for them (redeem_license_key already
+-- refuses guests, and ai_limits never registers their devices). Safe to run more than once. Also in schema.sql.
+
+create or replace function public.my_membership(device text default null, label text default null) returns jsonb
+  language plpgsql volatile security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  did bigint;
+begin
+  if uid is null then
+    raise exception 'Not signed in' using errcode = '42501';
+  end if;
+  if coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false) then
+    return public.membership_of(uid, null);
+  end if;
+  if length(coalesce(device, '')) between 16 and 128 then
+    update public.devices set last_seen = now()
+    where user_id = uid and device_hash = encode(sha256(convert_to(device, 'UTF8')), 'hex')
+    returning id into did;
+    -- A new device is listed while the account has fewer than 10; past that it is not listed (and not counted).
+    if did is null and (select count(*) from public.devices where user_id = uid) < 10 then
+      insert into public.devices (user_id, device_hash, label)
+      values (uid, encode(sha256(convert_to(device, 'UTF8')), 'hex'), left(coalesce(nullif(trim(label), ''), 'Device'), 60))
+      on conflict (user_id, device_hash) do update set last_seen = now()
+      returning id into did;
+    end if;
+  end if;
+  return public.membership_of(uid, did);
 end $$;

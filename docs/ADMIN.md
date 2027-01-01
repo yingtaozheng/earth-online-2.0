@@ -54,7 +54,8 @@
 ## Earth Online AI（托管 Game Master）
 
 - 默认就用它，不用填 key。费用走你的 OpenAI key，也就是 Supabase 密钥里的 `OPENAI_API_KEY`。
-- **没登录的玩家**第一次用时会自动得到一个匿名账号（Guest）。Guest 不在玩家列表里，没有玩家编号，不能兑换码，按 **Guest** 这一列的限额算。90 天没用 AI 的 Guest 账号每天凌晨（UTC）自动删除。要用这个功能，Supabase → Authentication → Sign In / Providers 里的 **Allow anonymous sign-ins** 必须打开。
+- **没登录的玩家**第一次用时会自动得到一个匿名账号（Guest）。Guest 不在玩家列表里，没有玩家编号，不能兑换码，按 **Guest** 这一列的限额算。90 天没用 AI 的 Guest 账号每天凌晨（UTC）自动删除。要用这个功能，Supabase → Authentication → Sign In / Providers 里的 **Allow anonymous sign-ins** 必须打开（已开）。
+  - 那里的两条提示：①「匿名用户用 authenticated 角色」——已处理：存档（saves）和玩家编号（profiles）都不让 Guest 读写，Guest 也不会登记设备、不能兑换码；②「建议开 captcha」——你决定先不开。兜底是每个 IP 每天 30 次 AI、全站每天 $10 上限，以及 Supabase → Authentication → Rate Limits 里的匿名登录限额（默认每个 IP 每小时 30 个）。真被刷了，再开 Turnstile。
 - 后台 → **Earth Online AI**：
   - 今天和本月花了多少钱、今天的请求数、现在是运行中、今天已暂停还是已关闭；
   - Guest：本月 Guest 一共花了多少、多少次请求、有多少个 Guest 账号；
