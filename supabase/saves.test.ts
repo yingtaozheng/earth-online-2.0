@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { testDb } from './testdb';
 
-// The saves table's access rules (schema.sql, 20270101_guests_no_saves.sql), run in PGlite.
+// The saves and profiles access rules (schema.sql, 20270101_guests_no_saves.sql), run in PGlite.
 const ME = '00000000-0000-0000-0000-0000000000a1';
 const OTHER = '00000000-0000-0000-0000-0000000000a2';
 const GUEST = '00000000-0000-0000-0000-0000000000a3';
@@ -9,7 +9,8 @@ const GUEST = '00000000-0000-0000-0000-0000000000a3';
 let t: Awaited<ReturnType<typeof testDb>>;
 
 beforeAll(async () => {
-  t = await testDb([]);
+  t = await testDb(['20261230_player_numbers.sql']);
+  await t.load();
   await t.db.exec(`
     insert into auth.users (id, email, email_confirmed_at) values ('${ME}', 'me@example.com', now()), ('${OTHER}', 'o@example.com', now());
     insert into auth.users (id, is_anonymous) values ('${GUEST}', true);
@@ -34,5 +35,11 @@ describe('saves access', () => {
   it('keeps guests (anonymous accounts) out of the saves table', async () => {
     await expect(t.as({ user: GUEST, anonymous: true }, `insert into public.saves (data) values ('{}')`)).rejects.toThrow(/row-level security/);
     expect(await t.as({ user: GUEST, anonymous: true }, 'select user_id from public.saves')).toEqual([]);
+  });
+
+  it('shows players only their own profile, and guests none', async () => {
+    await t.db.exec(`insert into public.profiles (user_id, player_no) values ('${GUEST}', 999) on conflict do nothing`);
+    expect(await t.as({ user: ME }, 'select user_id from public.profiles')).toEqual([{ user_id: ME }]);
+    expect(await t.as({ user: GUEST, anonymous: true }, 'select user_id from public.profiles')).toEqual([]);
   });
 });
