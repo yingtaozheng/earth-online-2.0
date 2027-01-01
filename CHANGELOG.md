@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- A "What's new" page on the site lists every version's changes; the version in Settings opens it at the current one.
+
 ## [1.6.0] - 2027-01-01
 
 ### Added
