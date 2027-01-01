@@ -7,8 +7,8 @@
 --
 -- The project URL is this project's. Safe to run more than once: each job is replaced by name.
 
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net with schema extensions;
 
 select cron.schedule(
   'ai-alerts',
