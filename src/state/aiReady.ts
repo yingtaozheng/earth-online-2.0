@@ -2,7 +2,7 @@
 
 import { activeAi } from '../lib/ai';
 import type { AiSettings } from '../types';
-import { useAiUsage } from './aiUsage';
+import { GUEST, useAiUsage } from './aiUsage';
 import { useSync } from './sync';
 
 export interface AiReady {
@@ -14,13 +14,17 @@ export interface AiReady {
   maxChars: number | null;
 }
 
+/** The guest tier's default note length (20270101_hosted_ai_guests.sql), shown before the server has answered. */
+const GUEST_CHARS = 3000;
+
 export function useAiReady(settings: AiSettings): AiReady {
   const { user } = useSync();
   const hosted = settings.provider === 'earth';
-  const usage = useAiUsage(hosted ? (user?.id ?? null) : null);
+  const usage = useAiUsage(hosted ? (user?.id ?? GUEST) : null);
   const { provider, key } = activeAi(settings);
   if (hosted) {
-    return { ready: Boolean(user), hint: 'Earth Online AI is free once you sign in.', link: 'Sign in in Settings', maxChars: usage?.chars ?? null };
+    // Signed-out players use it as guests; the guest allowance's length limit applies until the first reply says so.
+    return { ready: true, hint: '', link: '', maxChars: usage?.chars ?? (user ? null : GUEST_CHARS) };
   }
   return { ready: Boolean(key), hint: `${provider.name} isn't connected yet.`, link: 'Connect it in Settings', maxChars: null };
 }

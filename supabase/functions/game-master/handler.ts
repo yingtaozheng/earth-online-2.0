@@ -155,7 +155,10 @@ async function rpc(deps: Deps, key: string, fn: string, args: object) {
   return res.json();
 }
 
-/** Who sent this: a signed-in account with a confirmed email, or null. */
+/**
+ * Who sent this: an account with a confirmed email, or a guest (anonymous account, which the database gives the guest
+ * tier), or null. An email account that was never confirmed is turned away.
+ */
 async function currentUser(deps: Deps, req: Request): Promise<{ id: string } | null | 'unconfirmed'> {
   const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
   const apikey = publishableKey(deps.env);
@@ -164,7 +167,7 @@ async function currentUser(deps: Deps, req: Request): Promise<{ id: string } | n
   if (!res.ok) return null;
   const user = await res.json().catch(() => null);
   if (!user?.id) return null;
-  if (user.is_anonymous || !user.email_confirmed_at) return 'unconfirmed';
+  if (!user.is_anonymous && !user.email_confirmed_at) return 'unconfirmed';
   return { id: String(user.id) };
 }
 

@@ -19,7 +19,7 @@ const AUTH_STANDIN = `
   grant execute on all functions in schema auth to anon, authenticated, service_role;
 `;
 
-export type Caller = { user: string; admin?: boolean } | 'service' | 'anon';
+export type Caller = { user: string; admin?: boolean; anonymous?: boolean } | 'service' | 'anon';
 
 export async function testDb(migrations: string[]) {
   const db = new PGlite();
@@ -31,7 +31,7 @@ export async function testDb(migrations: string[]) {
   async function as<T = Record<string, unknown>>(caller: Caller, query: string, params: unknown[] = []) {
     const claims =
       typeof caller === 'object'
-        ? JSON.stringify({ sub: caller.user, role: 'authenticated', app_metadata: caller.admin ? { role: 'admin' } : {} })
+        ? JSON.stringify({ sub: caller.user, role: 'authenticated', is_anonymous: Boolean(caller.anonymous), app_metadata: caller.admin ? { role: 'admin' } : {} })
         : caller === 'service'
           ? JSON.stringify({ role: 'service_role' })
           : '';

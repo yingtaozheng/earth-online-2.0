@@ -10,6 +10,8 @@ import type { Membership } from './membership';
 import type { PlayerProfile } from './player';
 
 const SESSION_KEY = 'earth-online/auth';
+/** The guest session (an anonymous account) for Earth Online AI, kept apart from sign-in and sync. */
+const GUEST_KEY = 'earth-online/guest';
 
 export interface CloudUser {
   id: string;
@@ -188,10 +190,55 @@ export async function removeMyDevice(id: number): Promise<MembershipResult> {
   return data as MembershipResult;
 }
 
-/** This account's Earth Online AI allowance and use. Null when it can't be read. Never throws. */
-export async function fetchAiUsage(): Promise<AiUsage | null> {
+let guestClient: Promise<SupabaseClient> | null = null;
+/**
+ * A second client for players who haven't signed in: Earth Online AI makes them an anonymous account ("guest") the
+ * first time they ask it, with a small allowance (the guest tier). Its own storage key, so it never touches the
+ * signed-in session, sync or the save; signing in later starts a normal account and leaves the guest one unused.
+ */
+function getGuestClient() {
+  guestClient ??= import('@supabase/supabase-js')
+    .then(({ createClient }) => createClient(CLOUD.url, CLOUD.key, { auth: { storageKey: GUEST_KEY, detectSessionInUrl: false } }))
+    .catch((e) => {
+      guestClient = null;
+      throw e;
+    });
+  return guestClient;
+}
+
+/** Whether this device already has a guest account, without loading anything. */
+export function hasGuestSession(): boolean {
   try {
-    const { data, error } = await (await getClient()).rpc('my_ai_usage', { device: deviceId() });
+    return Boolean(localStorage.getItem(GUEST_KEY));
+  } catch {
+    return false;
+  }
+}
+
+/** The guest's access token; with `create`, makes the guest account if there is none. Null when it can't. */
+async function guestToken(create: boolean): Promise<string | null> {
+  try {
+    const auth = (await getGuestClient()).auth;
+    const { data } = await auth.getSession();
+    if (data.session) return data.session.access_token;
+    if (!create) return null;
+    const made = await auth.signInAnonymously();
+    return made.data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The Earth Online AI allowance and use of the signed-in account, or with `guest` of this device's guest account
+ * (null if it has none yet). Null when it can't be read. Never throws.
+ */
+export async function fetchAiUsage(guest = false): Promise<AiUsage | null> {
+  try {
+    if (guest && !hasGuestSession()) return null;
+    const c = guest ? await getGuestClient() : await getClient();
+    if (guest && !(await c.auth.getSession()).data.session) return null;
+    const { data, error } = await c.rpc('my_ai_usage', { device: deviceId() });
     return error || !data ? null : (data as AiUsage);
   } catch {
     return null;
@@ -200,18 +247,27 @@ export async function fetchAiUsage(): Promise<AiUsage | null> {
 
 export type GameMasterReply = { ok: true; text: string; usage: AiUsage | null } | ({ ok: false; usage?: AiUsage | null } & HostedError);
 
-/** Asks the hosted Game Master (supabase/functions/game-master) as the signed-in player. */
+/** Asks the hosted Game Master (supabase/functions/game-master) as the signed-in player, or else as a guest. */
 export async function callGameMaster(body: { kind: AiKind; system: string; user: string; schemaName: string; schema: object }): Promise<GameMasterReply> {
   const { data } = await (await getClient()).auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) return { ok: false, error: 'sign_in' };
-  let res: Response;
-  try {
-    res = await fetch(`${CLOUD.url}/functions/v1/game-master`, {
+  const signedIn = data.session?.access_token;
+  const send = async (token: string) =>
+    fetch(`${CLOUD.url}/functions/v1/game-master`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: CLOUD.key, Authorization: `Bearer ${token}` },
       body: JSON.stringify({ ...body, device: deviceId() }),
     });
+  const token = signedIn ?? (await guestToken(true));
+  if (!token) return { ok: false, error: 'sign_in' };
+  let res: Response;
+  try {
+    res = await send(token);
+    // A guest account that was cleared away (90 days unused): start a new one and try once more.
+    if (!signedIn && res.status === 401) {
+      await (await getGuestClient()).auth.signOut({ scope: 'local' }).catch(() => undefined);
+      const fresh = await guestToken(true);
+      if (fresh) res = await send(fresh);
+    }
   } catch {
     return { ok: false, error: 'offline' };
   }

@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- Earth Online AI now works without signing in: you use it as a guest, with a smaller weekly allowance. Signing in still gives you more.
+
 ## [1.7.0] - 2027-01-01
 
 ### Added

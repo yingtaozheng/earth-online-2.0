@@ -22,7 +22,7 @@
         <div class="summary">
           <strong>The short version</strong>
           <ul>
-            <li>Your game lives in your browser. We receive nothing unless you sign in.</li>
+            <li>Your game lives in your browser. We receive nothing unless you sign in or use Earth Online AI.</li>
             <li>Signed in, we store your email address and your save, including the text of your check-ins.</li>
             <li>With Earth Online AI, your week passes through our server to OpenAI to be scored; we don't keep the text, only how much it cost.</li>
             <li>Your own AI keys never leave your device, except to go to the AI company they belong to.</li>
@@ -34,7 +34,8 @@
         <p>
           Your character, stats, rules, tasks, achievements, history, check-in texts, the check-in you are still
           writing, your settings, any AI keys and a random ID for the device (used only if you sign in, section 2)
-          are kept in your browser's storage. We never receive them unless you
+          are kept in your browser's storage, as is the guest session if you use Earth Online AI without signing in
+          (section 3). We never receive them unless you
           turn on sync (section 2). Clearing the site's data in your browser, or <em>Settings → New game</em>, removes
           them from that device.
         </p>
@@ -106,7 +107,7 @@
 
         <h2>3. The AI Game Master</h2>
         <p>
-          <strong>Earth Online AI</strong> (the default once you sign in, no key needed): when you press <em>Send to
+          <strong>Earth Online AI</strong> (the default, no key needed): when you press <em>Send to
           Game Master</em> or ask for quests, your browser sends the text of your week, your rule book, your stats and
           recent history to our server function on Supabase (European Union, Ireland), which passes it to
           <a href="https://openai.com/policies/privacy-policy">OpenAI</a> with our API key and sends the reply back.
@@ -116,6 +117,18 @@
           suggestions), the tier and model, how many tokens it used and what it cost, when it happened, and a
           fingerprint (hash) of your IP address combined with the date, used only to count requests per network per
           day. We keep these records while your account exists.
+        </p>
+        <p>
+          <strong>Without signing in</strong>, your first request to Earth Online AI creates a <em>guest account</em>
+          for this browser with our sign-in provider, Supabase: an account with no email address or name, whose session
+          your browser keeps. The records above are kept against it, and Supabase records its IP address and browser
+          details as it does for any sign-in. Your save is not uploaded. Signing in later starts a separate account;
+          the guest one is left unused. Guest accounts not used for 90 days are deleted with their records.
+        </p>
+        <p>
+          If your use of Earth Online AI raises a warning (for example, many requests within an hour, or an unusually
+          high cost in one day), the person running Earth Online receives an email with the warning and your account's
+          email address (or, for a guest, the start of its random ID), sent through Resend. It holds nothing you wrote.
         </p>
         <p>
           <strong>Your own key:</strong> scoring a week or suggesting quests can instead use the AI you choose in
@@ -140,6 +153,7 @@
         <h2>5. Why we may use your data (UK GDPR)</h2>
         <ul>
           <li><strong>To provide what you asked for</strong> (contract): storing and syncing your save once you turn on sync.</li>
+          <li><strong>To provide what you asked for</strong> (contract): scoring your week with Earth Online AI, including as a guest.</li>
           <li><strong>Legitimate interests</strong>: keeping the service secure and stopping misuse.</li>
         </ul>
 
@@ -147,6 +161,7 @@
         <ul>
           <li>On your device: until you delete it.</li>
           <li>Your account and cloud save, with its tier, devices, codes tried, AI usage records and note: until you ask us to delete them.</li>
+          <li>A guest account and its AI usage records: until 90 days after it was last used.</li>
           <li>Sign-in records and service logs: for the short periods our providers keep them.</li>
         </ul>
 

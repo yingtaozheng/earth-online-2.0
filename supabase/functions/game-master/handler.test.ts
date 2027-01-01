@@ -66,7 +66,7 @@ describe('game-master function', () => {
   });
 
   it('turns away signed-out and unconfirmed callers before anything costs money', async () => {
-    for (const user of [null, { id: 'u2', is_anonymous: true }, { id: 'u3', email_confirmed_at: null }]) {
+    for (const user of [null, { id: 'u3', email_confirmed_at: null }]) {
       const net = fakeNet({ user });
       const res = await handle(post(), net.deps);
       expect([401, 403]).toContain(res.status);
@@ -75,6 +75,14 @@ describe('game-master function', () => {
     }
     const net = fakeNet();
     expect((await handle(post(BODY, 'sb_publishable_xyz'), net.deps)).status).toBe(401);
+  });
+
+  it('serves guests (anonymous accounts); the database gives them the guest tier', async () => {
+    const net = fakeNet({ user: { id: 'g1', is_anonymous: true, email: '' }, begin: { ok: true, usageId: 8, tier: 'guest', model: 'gpt-6-luna', reasoning: 'none', maxOutput: 1000 } });
+    const res = await handle(post(), net.deps);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ tier: 'guest' });
+    expect(net.calls.find((c) => c.url.endsWith('/rpc/ai_begin'))!.body).toMatchObject({ uid: 'g1' });
   });
 
   it('passes on a refusal from ai_begin without calling OpenAI', async () => {
