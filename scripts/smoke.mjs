@@ -269,7 +269,7 @@ function adminRpc(db, fn, body, describe) {
       const ent = a.ents.find((e) => e.status === 'active' && e.tier === d.tier);
       return [{ userId: '00000000-0000-0000-0000-00000000000a', email: 'smoke@example.com', playerNo: 1, note: a.note, createdAt: '2026-12-30T09:00:00Z',
         lastSignInAt: new Date().toISOString(), confirmed: true, tier: d.tier, entitlementId: ent?.id ?? null, source: d.source, endsAt: d.endsAt,
-        maxDevices: d.maxDevices, devices: d.devices.length, failedRedeems24h: 0 }];
+        maxDevices: d.maxDevices, devices: d.devices.length, failedRedeems24h: 0, aiCostMonth: 0.0123, aiRequests7d: 4, aiBlocked: Boolean(a.aiBlocked) }];
     }
     case 'admin_user_detail':
       return { membership: describe(), entitlements: a.ents, redemptions: [], unbinds: [] };
@@ -311,6 +311,25 @@ function adminRpc(db, fn, body, describe) {
       return null;
     case 'admin_audit_log_recent':
       return a.audit;
+    case 'admin_ai_overview':
+      return { today: 0.42, month: 3.1, requestsToday: 12, notifyAt: 5, stopAt: 10, sitePaused: false, enabled: true,
+        topUsers: [{ email: 'smoke@example.com', playerNo: 1, cost: 0.0123, requests: 4 }],
+        alerts: [{ kind: 'burst', email: 'smoke@example.com', text: '25 hosted AI requests in the last hour' }] };
+    case 'admin_ai_settings':
+      return (a.aiConfig ??= {
+        enabled: true,
+        models: { luna: { id: 'gpt-6-luna', input: 0.1, output: 0.5, reasoning: 'none' }, terra: { id: 'gpt-6.1-terra', input: 1, output: 5, reasoning: 'none' } },
+        tiers: Object.fromEntries(['free', 'beta', 'pro', 'developer'].map((t) => [t, { checkin: 2, quests: 1, rules: 10, chars: 3000, interval: 10, concurrent: 1, monthlyCost: 0.05, maxOutput: 1000, model: 'luna' }])),
+        promptOverhead: 12000, ipPerDay: 30, dailyNotifyUsd: 5, dailyStopUsd: 10,
+      });
+    case 'admin_set_ai_settings':
+      a.aiConfig = body.config;
+      log('set_ai_settings', {});
+      return null;
+    case 'admin_set_ai_blocked':
+      a.aiBlocked = body.blocked;
+      log(body.blocked ? 'block_ai' : 'unblock_ai', { reason: body.reason });
+      return null;
     case 'admin_restart_player_numbers':
       log('restart_player_numbers', { numbered: 1 });
       return 1;
@@ -767,9 +786,25 @@ async function adminConsole(browser, url) {
   await panel.getByLabel('Note', { exact: true }).fill('Kevin');
   await panel.getByRole('button', { name: 'Save note' }).click();
   await page.waitForTimeout(300);
+  page.once('dialog', () => {}); // the block reason prompt (accepted by the page-wide handler)
+  await panel.getByRole('button', { name: 'Block hosted AI' }).click();
+  await panel.getByRole('button', { name: 'Unblock hosted AI' }).waitFor({ timeout: 3000 }).catch(() => check(false, 'blocking the hosted AI did nothing'));
   await shot(page, 'admin-player-panel');
   await page.keyboard.press('Escape');
+  check((await row.textContent()).includes('blocked'), 'the players list does not show the AI block');
   check((await row.textContent()).includes('Pro') && (await row.textContent()).includes('Kevin'), 'the list does not show the new tier and note');
+
+  begin('admin: Earth Online AI costs, warnings and settings');
+  await page.getByRole('tab', { name: 'Earth Online AI' }).click();
+  const aiTab = page.locator('[data-admin-tab=ai]');
+  await aiTab.getByText('$0.42').waitFor({ timeout: 3000 }).catch(() => check(false, "the AI tab does not show today's cost"));
+  check((await aiTab.locator('[data-ai-alerts]').textContent()).includes('25 hosted AI requests'), 'the AI tab does not show warnings');
+  await aiTab.getByLabel('Free Check-ins / 7 days').fill('3');
+  await aiTab.getByLabel('Pro at the cost cap').selectOption('luna');
+  await aiTab.getByRole('button', { name: 'Save settings' }).click();
+  await aiTab.getByText('Saved.').waitFor({ timeout: 3000 }).catch(() => check(false, 'saving the AI settings said nothing'));
+  check(db.adminState.aiConfig.tiers.free.checkin === 3 && db.adminState.aiConfig.tiers.pro.fallback === 'luna', 'the AI settings were not sent');
+  await shot(page, 'admin-ai');
 
   begin('admin: making license keys');
   await page.getByRole('tab', { name: 'License keys' }).click();
@@ -796,7 +831,7 @@ async function adminConsole(browser, url) {
   const audit = page.locator('[data-admin-tab=audit]');
   await audit.locator('tbody tr').first().waitFor({ timeout: 3000 });
   const actions = await audit.locator('tbody td.mono').allTextContents();
-  for (const a of ['grant', 'set_note', 'create_license_keys', 'revoke_license_key']) check(actions.includes(a), `the audit log has no ${a}`);
+  for (const a of ['grant', 'set_note', 'block_ai', 'set_ai_settings', 'create_license_keys', 'revoke_license_key']) check(actions.includes(a), `the audit log has no ${a}`);
   await page.getByRole('tab', { name: 'Tools' }).click();
   const restart = page.getByRole('button', { name: 'Restart numbers' });
   check(await restart.isDisabled(), 'restarting numbers should wait for RESTART to be typed');

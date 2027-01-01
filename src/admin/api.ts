@@ -21,6 +21,9 @@ export interface AdminUser {
   maxDevices: number | null;
   devices: number;
   failedRedeems24h: number;
+  aiCostMonth: number;
+  aiRequests7d: number;
+  aiBlocked: boolean;
 }
 
 export interface Entitlement {
@@ -121,3 +124,52 @@ export function keysCsv(codes: string[], k: { tier: string; days: number | null;
   const rows = codes.map((c) => [c, k.tier, k.days ?? 'permanent', k.maxDevices, k.maxUses, k.expiresAt ?? '', k.note ?? ''].map(cell).join(','));
   return [head.join(','), ...rows].join('\n') + '\n';
 }
+
+// ─── Earth Online AI (20270101_hosted_ai.sql) ───────────────────────────────────────────────────────────────────
+
+export interface TierLimits {
+  checkin: number;
+  quests: number;
+  rules: number;
+  chars: number;
+  interval: number;
+  concurrent: number;
+  monthlyCost: number;
+  maxOutput: number;
+  model: string;
+  fallback?: string;
+}
+
+export interface AiConfig {
+  enabled: boolean;
+  models: Record<string, { id: string; input: number; output: number; reasoning: string | null }>;
+  tiers: Record<'free' | 'beta' | 'pro' | 'developer', TierLimits>;
+  promptOverhead: number;
+  ipPerDay: number;
+  dailyNotifyUsd: number;
+  dailyStopUsd: number;
+}
+
+export interface AiOverview {
+  today: number;
+  month: number;
+  requestsToday: number;
+  notifyAt: number;
+  stopAt: number;
+  sitePaused: boolean;
+  enabled: boolean;
+  topUsers: { email: string; playerNo: number | null; cost: number; requests: number }[];
+  alerts: { kind: string; email?: string; text: string }[];
+}
+
+export const aiOverview = () => rpc<AiOverview>('admin_ai_overview');
+export const aiSettings = () => rpc<AiConfig>('admin_ai_settings');
+export const setAiSettings = (config: AiConfig) => rpc<null>('admin_set_ai_settings', { config });
+export const setAiBlocked = (target: string, blocked: boolean, reason: string | null) =>
+  rpc<null>('admin_set_ai_blocked', { target, blocked, reason });
+
+/** "$0.0123" for small amounts, "$1.23" otherwise. */
+export const usd = (n: number | string) => {
+  const v = Number(n);
+  return `$${v < 0.1 && v > 0 ? v.toFixed(4) : v.toFixed(2)}`;
+};
