@@ -7,6 +7,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+## [1.7.0] - 2027-01-01
+
 ### Added
 
 - Earth Online AI: a Game Master that needs no API key. Once you sign in it's the default, free within a weekly allowance that depends on your tier (Free: 2 check-ins and 1 quest suggestion per 7 days). Settings shows what you've used, and the check-in page shows how long your notes can be. Your own ChatGPT, Gemini or Claude key still works as before.
@@ -109,7 +111,8 @@ First numbered release: the app as it has been running on `main`.
 - Installable offline PWA; data stays in the browser, with JSON backup export and import.
 - Deploys to GitHub Pages and, optionally, Hostinger.
 
-[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.3.0...v1.4.0
