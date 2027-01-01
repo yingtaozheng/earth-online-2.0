@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { AI_PROVIDERS, AiError, DEFAULT_PROVIDER } from '../lib/ai';
+import { AI_PROVIDERS, AVAILABLE_PROVIDERS, AiError, DEFAULT_PROVIDER } from '../lib/ai';
+import { EarthAiPanel } from '../components/EarthAiPanel';
 import { normalizeState, toBackup } from '../lib/save';
 import { useGame } from '../state/store';
 import { EMAIL, LEGAL } from '../data/legal';
@@ -8,7 +9,7 @@ import { CloudSection } from './CloudSection';
 import { MembershipSection } from '../components/MembershipSection';
 import { SKINS } from '../components/skins';
 import type { AiProviderId, Settings, SkinId } from '../types';
-import { AI_PROVIDER_IDS, SKIN_IDS } from '../types';
+import { SKIN_IDS } from '../types';
 import { RELEASE_URL, VERSION_LABEL } from '../data/app';
 
 export function SettingsPage({
@@ -137,7 +138,7 @@ function AiSection() {
     <section className="card stack">
       <h2 style={{ margin: 0 }}>🧙 Game Master AI</h2>
       <div className="ai-list" role="radiogroup" aria-label="AI service">
-        {AI_PROVIDER_IDS.map((id) => (
+        {AVAILABLE_PROVIDERS.map((id) => (
           <button
             key={id}
             role="radio"
@@ -148,7 +149,7 @@ function AiSection() {
             <span className="stack" style={{ gap: 2 }}>
               <strong>{AI_PROVIDERS[id].name}</strong>
               <span className="small muted">
-                {AI_PROVIDERS[id].company}
+                {id === 'earth' ? 'No key needed' : AI_PROVIDERS[id].company}
                 {id === DEFAULT_PROVIDER && ' · default'}
                 {ai.keys[id] && ' · connected'}
               </span>
@@ -157,7 +158,7 @@ function AiSection() {
         ))}
       </div>
       {/* Keyed so a half-typed key or an old test result never carries over to another service. */}
-      <ProviderPanel key={ai.provider} id={ai.provider} />
+      {ai.provider === 'earth' ? <EarthAiPanel /> : <ProviderPanel key={ai.provider} id={ai.provider} />}
     </section>
   );
 }

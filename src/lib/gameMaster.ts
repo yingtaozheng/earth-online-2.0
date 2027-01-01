@@ -6,6 +6,7 @@ import { STATS, STAT_LIST } from '../data/defaults';
 import type { FollowUpQuestion, GameState, QuestSuggestion, StatChange, StatDeltas, StatId, Task } from '../types';
 import { STAT_IDS } from '../types';
 import { AiError, activeAi } from './ai';
+import type { AiKind } from './hostedAi';
 import { uid } from './id';
 import { computeStats, formatDeltas, isTaskDone, nextStatGoal, statsWeakestFirst, sumDeltas } from './scoring';
 import { addWeeks, weekLabel as formatWeek } from './week';
@@ -126,6 +127,7 @@ export async function analyzeWeek(
     buildUserPrompt(state, schedule, weekLabel, weekId),
     'week_analysis',
     ANALYSIS_SCHEMA,
+    'checkin',
   );
   return parseAnalysis(raw, new Set(state.tasks.map((t) => t.id)));
 }
@@ -137,10 +139,11 @@ async function askGameMaster(
   user: string,
   schemaName: string,
   schema: object,
+  kind: AiKind,
 ): Promise<unknown> {
   const { provider, key, model } = activeAi(state.settings.ai);
-  if (!key) throw new AiError(`Connect ${provider.name} in Settings first (add your ${provider.company} API key).`);
-  const reply = await provider.complete(key, model, { system, user, schemaName, schema });
+  if (provider.needsKey && !key) throw new AiError(`Connect ${provider.name} in Settings first (add your ${provider.company} API key).`);
+  const reply = await provider.complete(key, model, { system, user, schemaName, schema, kind });
   try {
     return JSON.parse(reply);
   } catch {
@@ -295,6 +298,7 @@ export async function suggestQuests(state: GameState, weekId: string): Promise<Q
     buildQuestUserPrompt(state, weekId),
     'quest_suggestions',
     QUESTS_SCHEMA,
+    'quests',
   );
   return parseQuestSuggestions(raw, state.tasks);
 }

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { DeltaChips, StatChip } from '../components/StatChip';
 import { STATS, STAT_LIST } from '../data/defaults';
 import { uid } from '../lib/id';
-import { AiError, activeAi } from '../lib/ai';
+import { AiError } from '../lib/ai';
+import { useAiReady } from '../state/aiReady';
 import { suggestQuests } from '../lib/gameMaster';
 import {
   achievementProgressFor,
@@ -33,8 +34,7 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [empty, setEmpty] = useState(false);
-  const ai = activeAi(state.settings.ai);
-  const hasKey = Boolean(ai.key);
+  const ai = useAiReady(state.settings.ai);
   const weakest = statsWeakestFirst(stats).slice(0, 2);
 
   async function ask() {
@@ -78,14 +78,14 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
             })}
           </div>
           <div className="row">
-            <button className="btn primary" disabled={!hasKey || loading} onClick={ask}>
+            <button className="btn primary" disabled={!ai.ready || loading} onClick={ask}>
               {loading ? 'Thinking…' : state.suggestions.length ? 'Suggest different quests' : 'Suggest quests for me'}
             </button>
-            {!hasKey && (
+            {!ai.ready && (
               <span className="small muted">
-                {ai.provider.name} isn't connected yet.{' '}
+                {ai.hint}{' '}
                 <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => go('settings')}>
-                  Connect it in Settings
+                  {ai.link}
                 </button>
               </span>
             )}
