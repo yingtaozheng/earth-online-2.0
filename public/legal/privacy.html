@@ -12,7 +12,7 @@
       <a class="back" href="../">← Back to Earth Online</a>
       <article>
         <h1>Privacy Policy</h1>
-        <p class="meta">Last updated 31 December 2026</p>
+        <p class="meta">Last updated 1 January 2027</p>
 
         <p>
           Earth Online ("we", "us") is run by Yingtao Zheng, trading as TAOism, in
@@ -22,9 +22,10 @@
         <div class="summary">
           <strong>The short version</strong>
           <ul>
-            <li>Your game lives in your browser. We receive nothing unless you turn on sync.</li>
-            <li>With sync on, we store your email address and your save, including the text of your check-ins.</li>
-            <li>Your AI keys never leave your device, except to go to the AI company they belong to.</li>
+            <li>Your game lives in your browser. We receive nothing unless you sign in.</li>
+            <li>Signed in, we store your email address and your save, including the text of your check-ins.</li>
+            <li>With Earth Online AI, your week passes through our server to OpenAI to be scored; we don't keep the text, only how much it cost.</li>
+            <li>Your own AI keys never leave your device, except to go to the AI company they belong to.</li>
             <li>No ads, no analytics, no tracking cookies, and we never sell your data.</li>
           </ul>
         </div>
@@ -70,6 +71,11 @@
               <td>To run the beta and answer your messages</td>
             </tr>
             <tr>
+              <td>If you use Earth Online AI: for each request, what it was for, the tier and model, tokens used, cost,
+                time and a daily fingerprint of your IP address (section 3). Not the text you sent</td>
+              <td>To run your tier's allowance and keep the service's costs under control</td>
+            </tr>
+            <tr>
               <td>For each signed-in device: its IP address and browser details, recorded by our sign-in provider</td>
               <td>To keep sessions working and to protect accounts from misuse</td>
             </tr>
@@ -87,7 +93,7 @@
         </p>
         <p>
           The person running Earth Online has an admin page that shows, for each account, the email address, player
-          number, tier, devices, codes tried and the private note above. It does not show your save. Every change made
+          number, tier, devices, codes tried, AI usage and cost, and the private note above. It does not show your save. Every change made
           there is logged.
         </p>
         <p>
@@ -100,7 +106,20 @@
 
         <h2>3. The AI Game Master</h2>
         <p>
-          Scoring a week or suggesting quests uses the AI you choose in Settings, with <em>your own</em> API key. When you
+          <strong>Earth Online AI</strong> (the default once you sign in, no key needed): when you press <em>Send to
+          Game Master</em> or ask for quests, your browser sends the text of your week, your rule book, your stats and
+          recent history to our server function on Supabase (European Union, Ireland), which passes it to
+          <a href="https://openai.com/policies/privacy-policy">OpenAI</a> with our API key and sends the reply back.
+          <strong>We do not store or log that text.</strong> OpenAI says it may keep API data for up to 30 days to
+          monitor abuse and does not use it to train its models; we also ask it not to store the request. To run the
+          allowance for your tier we record, for each request: your account, what it was for (a check-in or quest
+          suggestions), the tier and model, how many tokens it used and what it cost, when it happened, and a
+          fingerprint (hash) of your IP address combined with the date, used only to count requests per network per
+          day. We keep these records while your account exists.
+        </p>
+        <p>
+          <strong>Your own key:</strong> scoring a week or suggesting quests can instead use the AI you choose in
+          Settings, with <em>your own</em> API key. When you
           press <em>Send to Game Master</em> or ask for quests, your browser sends the text of your week, your rule
           book, your stats and recent history <strong>directly</strong> to that company:
           <a href="https://openai.com/policies/privacy-policy">OpenAI</a>,
@@ -127,7 +146,7 @@
         <h2>6. How long we keep it</h2>
         <ul>
           <li>On your device: until you delete it.</li>
-          <li>Your account and cloud save, with its tier, devices, codes tried and note: until you ask us to delete them.</li>
+          <li>Your account and cloud save, with its tier, devices, codes tried, AI usage records and note: until you ask us to delete them.</li>
           <li>Sign-in records and service logs: for the short periods our providers keep them.</li>
         </ul>
 

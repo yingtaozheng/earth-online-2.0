@@ -8,7 +8,7 @@ import {
 } from '../data/defaults';
 import type { AiSettings, CloudSave, GameState, SkinId } from '../types';
 import { AI_PROVIDER_IDS, SKIN_IDS } from '../types';
-import { AI_PROVIDERS, RETIRED_MODELS, defaultAiSettings, isProviderId } from './ai';
+import { AI_PROVIDERS, AVAILABLE_PROVIDERS, DEFAULT_PROVIDER, RETIRED_MODELS, defaultAiSettings, isProviderId } from './ai';
 import { alignWeekId } from './week';
 
 /**
@@ -37,7 +37,10 @@ interface LegacySettings {
 
 function normalizeAi(raw: Partial<AiSettings> | undefined, legacy: LegacySettings): AiSettings {
   const ai = defaultAiSettings();
-  if (typeof legacy.openaiApiKey === 'string') ai.keys.openai = legacy.openaiApiKey;
+  if (typeof legacy.openaiApiKey === 'string') {
+    ai.keys.openai = legacy.openaiApiKey;
+    if (legacy.openaiApiKey) ai.provider = 'openai'; // those saves could only use ChatGPT
+  }
   if (typeof legacy.model === 'string' && legacy.model) ai.models.openai = legacy.model;
   if (isProviderId(raw?.provider)) ai.provider = raw.provider;
   for (const id of AI_PROVIDER_IDS) {
@@ -49,6 +52,11 @@ function normalizeAi(raw: Partial<AiSettings> | undefined, legacy: LegacySetting
   for (const id of AI_PROVIDER_IDS) {
     if (RETIRED_MODELS[id].includes(ai.models[id])) ai.models[id] = AI_PROVIDERS[id].defaultModel;
   }
+  // A service that needs a key but has none can't answer anyway: offer Earth Online AI instead.
+  if (!AVAILABLE_PROVIDERS.includes(ai.provider) || (AI_PROVIDERS[ai.provider].needsKey && !ai.keys[ai.provider])) {
+    ai.provider = DEFAULT_PROVIDER;
+  }
+  ai.keys.earth = '';
   return ai;
 }
 

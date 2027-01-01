@@ -112,7 +112,8 @@ export const SKIN_IDS = ['orbit', 'classic'] as const;
 export type SkinId = (typeof SKIN_IDS)[number];
 
 /** Services that can play the Game Master (see lib/ai.ts). */
-export const AI_PROVIDER_IDS = ['openai', 'gemini', 'claude'] as const;
+/** `earth` is Earth Online AI, the hosted Game Master (no key); the others use the player's own key. */
+export const AI_PROVIDER_IDS = ['earth', 'openai', 'gemini', 'claude'] as const;
 export type AiProviderId = (typeof AI_PROVIDER_IDS)[number];
 
 /** Kept per device: the keys never leave it, in backups or otherwise. */

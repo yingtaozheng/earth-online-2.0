@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLOUD, cloudEnabled } from '../data/cloud';
 import type { CloudSave } from '../types';
 import { deviceId, deviceLabel } from './device';
+import type { AiKind, AiUsage, HostedError } from './hostedAi';
 import type { Membership } from './membership';
 import type { PlayerProfile } from './player';
 
@@ -185,4 +186,36 @@ export async function removeMyDevice(id: number): Promise<MembershipResult> {
   const { data, error } = await (await getClient()).rpc('remove_my_device', { device_id: id, device: deviceId() });
   if (error) throw error;
   return data as MembershipResult;
+}
+
+/** This account's Earth Online AI allowance and use. Null when it can't be read. Never throws. */
+export async function fetchAiUsage(): Promise<AiUsage | null> {
+  try {
+    const { data, error } = await (await getClient()).rpc('my_ai_usage', { device: deviceId() });
+    return error || !data ? null : (data as AiUsage);
+  } catch {
+    return null;
+  }
+}
+
+export type GameMasterReply = { ok: true; text: string; usage: AiUsage | null } | ({ ok: false; usage?: AiUsage | null } & HostedError);
+
+/** Asks the hosted Game Master (supabase/functions/game-master) as the signed-in player. */
+export async function callGameMaster(body: { kind: AiKind; system: string; user: string; schemaName: string; schema: object }): Promise<GameMasterReply> {
+  const { data } = await (await getClient()).auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return { ok: false, error: 'sign_in' };
+  let res: Response;
+  try {
+    res = await fetch(`${CLOUD.url}/functions/v1/game-master`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: CLOUD.key, Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ...body, device: deviceId() }),
+    });
+  } catch {
+    return { ok: false, error: 'offline' };
+  }
+  const json = await res.json().catch(() => null);
+  if (res.ok && typeof json?.text === 'string') return { ok: true, text: json.text, usage: json.usage ?? null };
+  return { ok: false, ...(json ?? {}), error: json?.error ?? `http_${res.status}` };
 }

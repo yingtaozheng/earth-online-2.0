@@ -5,7 +5,7 @@ import { AI_PROVIDERS, activeAi } from './ai';
 import { suggestQuests } from './gameMaster';
 import { normalizeState, toBackup } from './save';
 
-const PROMPT = { system: 'sys', user: 'usr', schemaName: 'thing', schema: { type: 'object' } };
+const PROMPT = { system: 'sys', user: 'usr', schemaName: 'thing', schema: { type: 'object' }, kind: 'checkin' as const };
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
@@ -21,7 +21,7 @@ describe('AI services', () => {
       gemini: { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'hmm', thought: true }, { text: '{"a":1}' }] } }] },
       claude: { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: 'hmm' }, { type: 'text', text: '{"a":1}' }] },
     };
-    for (const id of AI_PROVIDER_IDS) {
+    for (const id of ['openai', 'gemini', 'claude'] as const) {
       const fetched = mockFetch(200, replies[id]);
       expect(await AI_PROVIDERS[id].complete('KEY', 'some-model', PROMPT)).toBe('{"a":1}');
       const [url, init] = fetched.mock.calls[0];
@@ -63,8 +63,8 @@ describe('AI services', () => {
 });
 
 describe('AI settings in saves', () => {
-  it('starts on ChatGPT and carries over the key and model of older saves', () => {
-    expect(activeAi(createInitialState().settings.ai).provider.id).toBe('openai');
+  it('starts on Earth Online AI and carries over the key and model of older saves', () => {
+    expect(activeAi(createInitialState().settings.ai).provider.id).toBe('earth');
     const state = normalizeState({ version: 1, settings: { openaiApiKey: 'sk-old', model: 'gpt-custom' } });
     expect(activeAi(state.settings.ai)).toMatchObject({ key: 'sk-old', model: 'gpt-custom' });
     expect(state.settings).not.toHaveProperty('openaiApiKey');
@@ -75,6 +75,13 @@ describe('AI settings in saves', () => {
     expect(old.settings.ai.models.openai).toBe('gpt-6-luna');
     const chosen = normalizeState({ version: 1, settings: { ai: { provider: 'openai', models: { openai: 'gpt-6.1-terra' } } } });
     expect(chosen.settings.ai.models.openai).toBe('gpt-6.1-terra');
+  });
+
+  it('moves a save whose chosen service has no key to Earth Online AI, and keeps one that has a key', () => {
+    const keyless = normalizeState({ version: 1, settings: { ai: { provider: 'gemini', keys: { gemini: '' } } } });
+    expect(keyless.settings.ai.provider).toBe('earth');
+    const keyed = normalizeState({ version: 1, settings: { ai: { provider: 'gemini', keys: { gemini: 'g-key' } } } });
+    expect(keyed.settings.ai.provider).toBe('gemini');
   });
 
   it('leaves every key out of backups', () => {

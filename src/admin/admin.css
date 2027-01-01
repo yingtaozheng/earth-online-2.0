@@ -25,3 +25,7 @@
 .admin-grant { padding: 8px 0; border-top: 1px solid var(--border); }
 .admin-list { margin: 0; padding-left: 18px; }
 .admin-duration select { flex: 1; min-width: 0; }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.admin-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.admin-stats strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.admin-form-table input, .admin-form-table select { width: 100%; min-width: 80px; padding: 6px 8px; }

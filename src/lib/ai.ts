@@ -3,16 +3,23 @@
 // game itself (prompts, validation) lives in gameMaster.ts.
 //
 // Calls go straight from the browser to the chosen service with the player's
-// own API key, which is stored only in this device's localStorage.
+// own API key, which is stored only in this device's localStorage. The exception
+// is Earth Online AI (`earth`), which goes through our server function with no key.
 
+import { cloudEnabled } from '../data/cloud';
+import { setAiUsage } from '../state/aiUsage';
 import type { AiProviderId, AiSettings } from '../types';
 import { AI_PROVIDER_IDS } from '../types';
+import { callGameMaster } from './cloud';
+import { hostedErrorText, type AiKind } from './hostedAi';
 
 export interface AiPrompt {
   system: string;
   user: string;
   schemaName: string;
   schema: object;
+  /** What the request is for, which decides which allowance Earth Online AI counts it against. */
+  kind: AiKind;
 }
 
 export interface AiProvider {
@@ -23,13 +30,16 @@ export interface AiProvider {
   defaultModel: string;
   keyUrl: string;
   keyPlaceholder: string;
+  /** False only for Earth Online AI, which needs a sign-in instead. */
+  needsKey: boolean;
   /** One structured-output call. Returns the reply text, which should be JSON but is still untrusted. */
   complete(key: string, model: string, prompt: AiPrompt): Promise<string>;
   /** Chat-capable model ids, newest-looking first. Doubles as the connection test. */
   listModels(key: string): Promise<string[]>;
 }
 
-export const DEFAULT_PROVIDER: AiProviderId = 'openai';
+/** Earth Online AI when this build has a Supabase project to run it on. */
+export const DEFAULT_PROVIDER: AiProviderId = cloudEnabled ? 'earth' : 'openai';
 
 /** An error whose message can be shown to the player as is. */
 export class AiError extends Error {}
@@ -72,6 +82,7 @@ function isMissingModel(status: number, json: any): boolean {
 
 /** Models a service has shut down, which older saves may still name. They move to the current default. */
 export const RETIRED_MODELS: Record<AiProviderId, readonly string[]> = {
+  earth: [],
   openai: ['gpt-5-mini', 'gpt-5-mini-2025-08-07', 'gpt-5-nano', 'gpt-5-nano-2025-08-07'],
   gemini: [],
   claude: [],
@@ -79,6 +90,25 @@ export const RETIRED_MODELS: Record<AiProviderId, readonly string[]> = {
 
 const newestFirst = (ids: string[]) => ids.sort().reverse();
 const asList = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+
+const earth: AiProvider = {
+  id: 'earth',
+  name: 'Earth Online AI',
+  company: 'Earth Online',
+  defaultModel: 'auto',
+  keyUrl: '',
+  keyPlaceholder: '',
+  needsKey: false,
+  async complete(_key, _model, { system, user, schemaName, schema, kind }) {
+    const reply = await callGameMaster({ kind, system, user, schemaName, schema });
+    if (reply.usage) setAiUsage(reply.usage);
+    if (!reply.ok) throw new AiError(reply.error === 'offline' ? 'Could not reach Earth Online. Check your internet connection.' : hostedErrorText(reply));
+    return reply.text;
+  },
+  async listModels() {
+    return [];
+  },
+};
 
 const OPENAI_API = 'https://api.openai.com/v1';
 const openai: AiProvider = {
@@ -88,6 +118,7 @@ const openai: AiProvider = {
   defaultModel: 'gpt-6-luna',
   keyUrl: 'https://platform.openai.com/api-keys',
   keyPlaceholder: 'sk-…',
+  needsKey: true,
   async complete(key, model, { system, user, schemaName, schema }) {
     const body = await request('OpenAI', `${OPENAI_API}/chat/completions`, { Authorization: `Bearer ${key}` }, {
       model,
@@ -121,6 +152,7 @@ const gemini: AiProvider = {
   defaultModel: 'gemini-3.8-flash',
   keyUrl: 'https://aistudio.google.com/apikey',
   keyPlaceholder: 'Gemini API key',
+  needsKey: true,
   async complete(key, model, { system, user, schema }) {
     const url = `${GEMINI_API}/models/${encodeURIComponent(model)}:generateContent`;
     const body = await request('Google', url, { 'x-goog-api-key': key }, {
@@ -161,6 +193,7 @@ const claude: AiProvider = {
   defaultModel: 'claude-haiku-5-5',
   keyUrl: 'https://platform.claude.com/settings/keys',
   keyPlaceholder: 'sk-ant-…',
+  needsKey: true,
   async complete(key, model, { system, user, schema }) {
     const body = await request('Anthropic', `${CLAUDE_API}/messages`, claudeHeaders(key), {
       model,
@@ -183,15 +216,18 @@ const claude: AiProvider = {
   },
 };
 
-export const AI_PROVIDERS: Record<AiProviderId, AiProvider> = { openai, gemini, claude };
+export const AI_PROVIDERS: Record<AiProviderId, AiProvider> = { earth, openai, gemini, claude };
+
+/** The services this build can offer: Earth Online AI needs a Supabase project. */
+export const AVAILABLE_PROVIDERS = AI_PROVIDER_IDS.filter((id) => id !== 'earth' || cloudEnabled);
 
 export const isProviderId = (v: unknown): v is AiProviderId => (AI_PROVIDER_IDS as readonly unknown[]).includes(v);
 
 export function defaultAiSettings(): AiSettings {
   return {
     provider: DEFAULT_PROVIDER,
-    keys: { openai: '', gemini: '', claude: '' },
-    models: { openai: openai.defaultModel, gemini: gemini.defaultModel, claude: claude.defaultModel },
+    keys: { earth: '', openai: '', gemini: '', claude: '' },
+    models: { earth: earth.defaultModel, openai: openai.defaultModel, gemini: gemini.defaultModel, claude: claude.defaultModel },
   };
 }
 
