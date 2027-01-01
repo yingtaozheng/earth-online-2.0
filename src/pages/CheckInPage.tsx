@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { DeltaChips, StatChip } from '../components/StatChip';
 import { STATS, STAT_LIST } from '../data/defaults';
 import { uid } from '../lib/id';
-import { AiError, activeAi } from '../lib/ai';
+import { AiError } from '../lib/ai';
+import { useAiReady } from '../state/aiReady';
 import { analyzeWeek } from '../lib/gameMaster';
 import { capDeltas, isTaskDone, sumDeltas } from '../lib/scoring';
 import { addWeeks, toWeekId, weekLabel } from '../lib/week';
@@ -62,8 +63,8 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
   }, [schedule]);
 
   const existing = state.checkins.find((c) => c.weekId === weekId);
-  const ai = activeAi(state.settings.ai);
-  const hasKey = Boolean(ai.key);
+  const ai = useAiReady(state.settings.ai);
+  const tooLong = ai.maxChars !== null && schedule.length > ai.maxChars;
   const cap = state.settings.weeklyCapPerStat;
 
   // In manual mode the "changes" come from the rule counters.
@@ -365,20 +366,26 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
         <label>
           Your week
           <textarea value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder={PLACEHOLDER} />
+          {ai.maxChars !== null && (
+            <span className={`small ${tooLong ? 'bad' : 'muted'}`} data-char-count>
+              {schedule.length.toLocaleString()} / {ai.maxChars.toLocaleString()} characters for Earth Online AI
+              {tooLong && ' (shorten it, or use your own API key)'}
+            </span>
+          )}
         </label>
         <div className="row">
-          <button className="btn primary" disabled={!hasKey || !schedule.trim() || loading} onClick={askGameMaster}>
+          <button className="btn primary" disabled={!ai.ready || tooLong || !schedule.trim() || loading} onClick={askGameMaster}>
             {loading ? 'The Game Master is reading…' : 'Send to Game Master'}
           </button>
           <button className="btn" onClick={scoreManually}>
             Score it myself
           </button>
         </div>
-        {!hasKey && (
+        {!ai.ready && (
           <p className="small muted" style={{ margin: 0 }}>
-            {ai.provider.name} isn't connected yet.{' '}
+            {ai.hint}{' '}
             <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => go('settings')}>
-              Connect it in Settings
+              {ai.link}
             </button>{' '}
             — or score your week yourself with the rule checklist.
           </p>

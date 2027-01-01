@@ -6,9 +6,10 @@ import { formatPlayerNo } from '../lib/player';
 import { TIER_NAMES, formatDay } from '../lib/membership';
 import * as api from './api';
 
-type Tab = 'players' | 'keys' | 'audit' | 'tools';
+type Tab = 'players' | 'ai' | 'keys' | 'audit' | 'tools';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'players', label: 'Players' },
+  { id: 'ai', label: 'Earth Online AI' },
   { id: 'keys', label: 'License keys' },
   { id: 'audit', label: 'Audit log' },
   { id: 'tools', label: 'Tools' },
@@ -132,6 +133,7 @@ export function AdminApp() {
           ))}
         </nav>
         {tab === 'players' && <PlayersTab />}
+        {tab === 'ai' && <AiTab />}
         {tab === 'keys' && <KeysTab />}
         {tab === 'audit' && <AuditTab />}
         {tab === 'tools' && <ToolsTab />}
@@ -204,6 +206,7 @@ function PlayersTab() {
               <th>Until</th>
               <th>Devices</th>
               <th>Last sign-in</th>
+              <th>AI this month</th>
               <th>Warnings</th>
               <th />
             </tr>
@@ -223,6 +226,11 @@ function PlayersTab() {
                 <td>{u.tier === 'free' ? '' : u.endsAt ? day(u.endsAt) : 'Permanent'}</td>
                 <td className="mono">{u.maxDevices ? `${u.devices}/${u.maxDevices}` : u.devices}</td>
                 <td>{day(u.lastSignInAt)}</td>
+                <td className="mono">
+                  {api.usd(u.aiCostMonth)}
+                  <span className="muted"> · {u.aiRequests7d}/7d</span>
+                  {u.aiBlocked && <span className="chip small">blocked</span>}
+                </td>
                 <td>{u.failedRedeems24h >= 5 ? `⚠️ ${u.failedRedeems24h} wrong codes in 24 h` : u.failedRedeems24h ? `${u.failedRedeems24h} wrong codes` : ''}</td>
                 <td>
                   <button className="btn small" onClick={() => setOpen(u)}>
@@ -413,6 +421,30 @@ function PlayerPanel({ user, onClose, onChanged }: { user: api.AdminUser; onClos
               </button>
             )}
 
+            <h3>Earth Online AI</h3>
+            <div className="row">
+              <span className="small">
+                {api.usd(user.aiCostMonth)} this month · {user.aiRequests7d} requests in the last 7 days
+                {user.aiBlocked ? ' · blocked' : ''}
+              </span>
+              {user.aiBlocked ? (
+                <button className="btn small" disabled={busy} onClick={() => act(() => api.setAiBlocked(user.userId, false, null))}>
+                  Unblock hosted AI
+                </button>
+              ) : (
+                <button
+                  className="btn small danger"
+                  disabled={busy}
+                  onClick={() => {
+                    const reason = prompt(`Block Earth Online AI for ${user.email}? Their own API key keeps working. Reason (optional):`, '');
+                    if (reason !== null) void act(() => api.setAiBlocked(user.userId, true, reason.trim() || null));
+                  }}
+                >
+                  Block hosted AI
+                </button>
+              )}
+            </div>
+
             <h3>Note</h3>
             <div className="row">
               <input aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Only you see this" style={{ flex: 1, minWidth: 200 }} />
@@ -439,6 +471,263 @@ function PlayerPanel({ user, onClose, onChanged }: { user: api.AdminUser; onClos
         )}
       </div>
     </Modal>
+  );
+}
+
+// ─── Earth Online AI ─────────────────────────────────────────────────────────────────────────────────────────────
+
+const TIER_FIELDS: { key: keyof api.TierLimits; label: string; step?: number }[] = [
+  { key: 'checkin', label: 'Check-ins / 7 days' },
+  { key: 'quests', label: 'Quest suggestions / 7 days' },
+  { key: 'rules', label: 'Rule readings / month' },
+  { key: 'chars', label: 'Note length (characters)' },
+  { key: 'interval', label: 'Seconds between requests' },
+  { key: 'concurrent', label: 'Requests at once' },
+  { key: 'monthlyCost', label: 'Monthly cost cap ($)', step: 0.01 },
+  { key: 'maxOutput', label: 'Output cap (tokens)' },
+];
+const TIER_KEYS = ['free', 'beta', 'pro', 'developer'] as const;
+
+function AiTab() {
+  const [overview, setOverview] = useState<api.AiOverview | null>(null);
+  const [config, setConfig] = useState<api.AiConfig | null>(null);
+  const [saved, setSaved] = useState('');
+  const { busy, error, run } = useAction();
+  const load = useCallback(
+    () =>
+      run(async () => {
+        const [o, c] = await Promise.all([api.aiOverview(), api.aiSettings()]);
+        setOverview(o);
+        setConfig(c);
+      }),
+    [run],
+  );
+  useEffect(() => void load(), [load]);
+
+  const setTier = (tier: (typeof TIER_KEYS)[number], key: keyof api.TierLimits, value: string | number | undefined) =>
+    setConfig((c) => c && { ...c, tiers: { ...c.tiers, [tier]: { ...c.tiers[tier], [key]: value } } });
+  const setModel = (name: string, key: string, value: string | number | null) =>
+    setConfig((c) => c && { ...c, models: { ...c.models, [name]: { ...c.models[name], [key]: value } } });
+  const num = (v: string) => (v === '' ? 0 : Number(v));
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    if (!config) return;
+    setSaved('');
+    void run(async () => {
+      await api.setAiSettings(config);
+      setSaved('Saved. New requests use these settings straight away.');
+      setOverview(await api.aiOverview());
+    });
+  }
+
+  return (
+    <section className="card stack" data-admin-tab="ai">
+      <div className="spread">
+        <h2 style={{ margin: 0 }}>Earth Online AI</h2>
+        <button className="btn small" onClick={() => void load()}>
+          Refresh
+        </button>
+      </div>
+      {error && <div className="notice error small">{error}</div>}
+      {overview && (
+        <>
+          <div className="admin-stats">
+            <div>
+              <span className="small muted">Today (UTC)</span>
+              <strong>{api.usd(overview.today)}</strong>
+              <span className="small muted">
+                {overview.requestsToday} requests · warn at {api.usd(overview.notifyAt)}, stop at {api.usd(overview.stopAt)}
+              </span>
+            </div>
+            <div>
+              <span className="small muted">This month</span>
+              <strong>{api.usd(overview.month)}</strong>
+            </div>
+            <div>
+              <span className="small muted">Status</span>
+              <strong>{!overview.enabled ? 'Switched off' : overview.sitePaused ? 'Paused for today' : 'Running'}</strong>
+            </div>
+          </div>
+          <div className="stack" data-ai-alerts>
+            <strong className="small">Warnings</strong>
+            {overview.alerts.length === 0 && <span className="small muted">None. Nothing here pauses anyone by itself.</span>}
+            {overview.alerts.map((a, i) => (
+              <div key={i} className="notice small">
+                ⚠️ {a.email ? `${a.email}: ` : ''}
+                {a.text}
+              </div>
+            ))}
+          </div>
+          {overview.topUsers.length > 0 && (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Player</th>
+                    <th>Cost this month</th>
+                    <th>Requests</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {overview.topUsers.map((u) => (
+                    <tr key={u.email}>
+                      <td>
+                        {u.playerNo ? `${formatPlayerNo(u.playerNo)} ` : ''}
+                        {u.email}
+                      </td>
+                      <td className="mono">{api.usd(u.cost)}</td>
+                      <td className="mono">{u.requests}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+
+      {config && (
+        <form className="stack" onSubmit={save} data-ai-settings>
+          <h3>Limits per tier</h3>
+          <div className="admin-table-wrap">
+            <table className="admin-table admin-form-table">
+              <thead>
+                <tr>
+                  <th />
+                  {TIER_KEYS.map((t) => (
+                    <th key={t}>{TIER_NAMES[t]}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {TIER_FIELDS.map((f) => (
+                  <tr key={f.key}>
+                    <td>{f.label}</td>
+                    {TIER_KEYS.map((t) => (
+                      <td key={t}>
+                        <input
+                          type="number"
+                          min={0}
+                          step={f.step ?? 1}
+                          aria-label={`${TIER_NAMES[t]} ${f.label}`}
+                          value={String(config.tiers[t][f.key] ?? '')}
+                          onChange={(e) => setTier(t, f.key, num(e.target.value))}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                <tr>
+                  <td>Model</td>
+                  {TIER_KEYS.map((t) => (
+                    <td key={t}>
+                      <select aria-label={`${TIER_NAMES[t]} model`} value={config.tiers[t].model} onChange={(e) => setTier(t, 'model', e.target.value)}>
+                        {Object.keys(config.models).map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td>At the cost cap</td>
+                  {TIER_KEYS.map((t) => (
+                    <td key={t}>
+                      <select
+                        aria-label={`${TIER_NAMES[t]} at the cost cap`}
+                        value={config.tiers[t].fallback ?? ''}
+                        onChange={(e) => setTier(t, 'fallback', e.target.value || undefined)}
+                      >
+                        <option value="">Stop</option>
+                        {Object.keys(config.models).map((m) => (
+                          <option key={m} value={m}>
+                            Switch to {m}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Models</h3>
+          <div className="admin-table-wrap">
+            <table className="admin-table admin-form-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>OpenAI model id</th>
+                  <th>$ / M input</th>
+                  <th>$ / M output</th>
+                  <th>Thinking</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(config.models).map(([name, m]) => (
+                  <tr key={name}>
+                    <td className="mono">{name}</td>
+                    <td>
+                      <input aria-label={`${name} model id`} value={m.id} onChange={(e) => setModel(name, 'id', e.target.value.trim())} />
+                    </td>
+                    <td>
+                      <input type="number" min={0} step={0.01} aria-label={`${name} input price`} value={m.input} onChange={(e) => setModel(name, 'input', num(e.target.value))} />
+                    </td>
+                    <td>
+                      <input type="number" min={0} step={0.01} aria-label={`${name} output price`} value={m.output} onChange={(e) => setModel(name, 'output', num(e.target.value))} />
+                    </td>
+                    <td>
+                      <select aria-label={`${name} thinking`} value={m.reasoning ?? ''} onChange={(e) => setModel(name, 'reasoning', e.target.value || null)}>
+                        <option value="none">none</option>
+                        <option value="low">low</option>
+                        <option value="medium">medium</option>
+                        <option value="">model default</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Whole site</h3>
+          <div className="admin-key-form">
+            <label>
+              <span>
+                <input type="checkbox" checked={config.enabled} onChange={(e) => setConfig({ ...config, enabled: e.target.checked })} /> Earth
+                Online AI is on
+              </span>
+            </label>
+            <label>
+              Warn at ($ per day)
+              <input type="number" min={0} step={0.5} value={config.dailyNotifyUsd} onChange={(e) => setConfig({ ...config, dailyNotifyUsd: num(e.target.value) })} />
+            </label>
+            <label>
+              Stop at ($ per day)
+              <input type="number" min={0} step={0.5} value={config.dailyStopUsd} onChange={(e) => setConfig({ ...config, dailyStopUsd: num(e.target.value) })} />
+            </label>
+            <label>
+              Requests per IP per day
+              <input type="number" min={1} value={config.ipPerDay} onChange={(e) => setConfig({ ...config, ipPerDay: num(e.target.value) })} />
+            </label>
+            <label>
+              Prompt allowance beyond notes (characters)
+              <input type="number" min={0} step={1000} value={config.promptOverhead} onChange={(e) => setConfig({ ...config, promptOverhead: num(e.target.value) })} />
+            </label>
+          </div>
+          <div className="row">
+            <button className="btn primary" disabled={busy}>
+              Save settings
+            </button>
+            {saved && <span className="small">{saved}</span>}
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
 

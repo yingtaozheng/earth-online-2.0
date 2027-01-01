@@ -177,6 +177,18 @@ async function mockCloud(context, db) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       return route.fulfill({ status: 204, headers: cors });
     }
+    if (pathname.endsWith('/functions/v1/game-master')) {
+      check(request.headers().authorization === `Bearer ${token}`, 'Earth Online AI request without the session');
+      const body = request.postDataJSON();
+      check(/^[0-9a-f]{32}$/.test(body.device ?? ''), 'Earth Online AI request without the device ID');
+      const usage = membershipRpc(db, 'my_ai_usage', body);
+      if (usage.used[body.kind] >= usage.limits[body.kind]) {
+        return reply({ error: 'limit', kind: body.kind, limit: usage.limits[body.kind], tier: 'free', resetAt: new Date(Date.now() + 5 * 86_400_000).toISOString() }, 429);
+      }
+      db.aiUsed[body.kind]++;
+      const payload = body.schemaName === 'quest_suggestions' ? MOCK_QUESTS : MOCK_ANALYSIS;
+      return reply({ text: JSON.stringify(payload), model: 'gpt-6-luna', tier: 'free', usage: membershipRpc(db, 'my_ai_usage', body) });
+    }
     if (pathname.endsWith('/rest/v1/profiles')) {
       check(request.headers().authorization === `Bearer ${token}`, 'profile request without the session');
       return reply(db.profile ? [db.profile] : []);
@@ -217,6 +229,11 @@ function membershipRpc(db, fn, body) {
     return { tier: m.tier, source: m.tier === 'free' ? null : 'redeem', endsAt: m.endsAt, maxDevices: lim, deviceActive: !here || here.active, nextUnbindAt: null, devices };
   };
   if (fn.startsWith('admin_')) return adminRpc(db, fn, body, describe);
+  if (fn === 'my_ai_usage') {
+    const used = (db.aiUsed ??= { checkin: 0, quests: 0, rules: 0 });
+    return { tier: m.tier, deviceWaiting: false, enabled: true, sitePaused: false, blocked: false, model: 'luna', costCapReached: false,
+      chars: 3000, limits: { checkin: 2, quests: 1, rules: 10 }, used: { ...used }, nextFree: { checkin: null, quests: null, rules: null } };
+  }
   if (fn === 'my_membership') {
     check(/^[0-9a-f]{32}$/.test(body.device ?? ''), 'the app sent no device ID');
     if (!m.devices.some((d) => d.device === body.device)) m.devices.push({ id: m.nextId++, device: body.device, label: body.label, at: new Date().toISOString() });
@@ -252,7 +269,7 @@ function adminRpc(db, fn, body, describe) {
       const ent = a.ents.find((e) => e.status === 'active' && e.tier === d.tier);
       return [{ userId: '00000000-0000-0000-0000-00000000000a', email: 'smoke@example.com', playerNo: 1, note: a.note, createdAt: '2026-12-30T09:00:00Z',
         lastSignInAt: new Date().toISOString(), confirmed: true, tier: d.tier, entitlementId: ent?.id ?? null, source: d.source, endsAt: d.endsAt,
-        maxDevices: d.maxDevices, devices: d.devices.length, failedRedeems24h: 0 }];
+        maxDevices: d.maxDevices, devices: d.devices.length, failedRedeems24h: 0, aiCostMonth: 0.0123, aiRequests7d: 4, aiBlocked: Boolean(a.aiBlocked) }];
     }
     case 'admin_user_detail':
       return { membership: describe(), entitlements: a.ents, redemptions: [], unbinds: [] };
@@ -294,6 +311,25 @@ function adminRpc(db, fn, body, describe) {
       return null;
     case 'admin_audit_log_recent':
       return a.audit;
+    case 'admin_ai_overview':
+      return { today: 0.42, month: 3.1, requestsToday: 12, notifyAt: 5, stopAt: 10, sitePaused: false, enabled: true,
+        topUsers: [{ email: 'smoke@example.com', playerNo: 1, cost: 0.0123, requests: 4 }],
+        alerts: [{ kind: 'burst', email: 'smoke@example.com', text: '25 hosted AI requests in the last hour' }] };
+    case 'admin_ai_settings':
+      return (a.aiConfig ??= {
+        enabled: true,
+        models: { luna: { id: 'gpt-6-luna', input: 0.1, output: 0.5, reasoning: 'none' }, terra: { id: 'gpt-6.1-terra', input: 1, output: 5, reasoning: 'none' } },
+        tiers: Object.fromEntries(['free', 'beta', 'pro', 'developer'].map((t) => [t, { checkin: 2, quests: 1, rules: 10, chars: 3000, interval: 10, concurrent: 1, monthlyCost: 0.05, maxOutput: 1000, model: 'luna' }])),
+        promptOverhead: 12000, ipPerDay: 30, dailyNotifyUsd: 5, dailyStopUsd: 10,
+      });
+    case 'admin_set_ai_settings':
+      a.aiConfig = body.config;
+      log('set_ai_settings', {});
+      return null;
+    case 'admin_set_ai_blocked':
+      a.aiBlocked = body.blocked;
+      log(body.blocked ? 'block_ai' : 'unblock_ai', { reason: body.reason });
+      return null;
     case 'admin_restart_player_numbers':
       log('restart_player_numbers', { numbered: 1 });
       return 1;
@@ -334,8 +370,8 @@ async function newPage(browser, { save, viewport, db, tutorial = false }) {
   }
   const page = await context.newPage();
   page.on('console', (m) => {
-    // The browser logs every refused request; the email-limit step refuses one on purpose.
-    if (m.type() !== 'error' || (db?.emailLimit && m.text().includes('status of 429'))) return;
+    // The browser logs every refused request; the email-limit and AI-allowance steps refuse one on purpose.
+    if (m.type() !== 'error' || ((db?.emailLimit || db?.aiLimitExpected) && m.text().includes('status of 429'))) return;
     check(false, `console error: ${m.text()}`);
   });
   page.on('pageerror', (e) => check(false, `page error: ${e.message}`));
@@ -421,6 +457,13 @@ async function freshStart(browser, url) {
   await tutorial.waitFor({ timeout: 2000 }).catch(() => check(false, 'Settings cannot show the tutorial again'));
   await page.keyboard.press('Escape');
   await tutorial.waitFor({ state: 'detached', timeout: 2000 }).catch(() => check(false, 'Esc does not close the tutorial'));
+
+  begin('fresh start: Earth Online AI is the default and asks a signed-out player to sign in');
+  check((await page.getByRole('radio', { name: /^Earth Online AI/ }).getAttribute('aria-checked')) === 'true', 'a new game does not start on Earth Online AI');
+  check(await page.locator('[data-earth-ai=signed-out]').isVisible(), 'Settings does not explain that Earth Online AI needs a sign-in');
+  await tab(page, 'Check-in');
+  check(await page.getByText('Earth Online AI is free once you sign in.').isVisible(), 'the check-in page does not ask for a sign-in');
+  check(await page.getByRole('button', { name: 'Send to Game Master' }).isDisabled(), 'a signed-out player can send to Earth Online AI');
   await tab(page, 'Character');
   check((await page.locator('h1').first().textContent())?.includes('Player One'), 'character name missing');
   check((await attributeValues(page)).join() === '10,10,10,10,10,10', 'a new character should start at 10 everywhere');
@@ -743,9 +786,25 @@ async function adminConsole(browser, url) {
   await panel.getByLabel('Note', { exact: true }).fill('Kevin');
   await panel.getByRole('button', { name: 'Save note' }).click();
   await page.waitForTimeout(300);
+  page.once('dialog', () => {}); // the block reason prompt (accepted by the page-wide handler)
+  await panel.getByRole('button', { name: 'Block hosted AI' }).click();
+  await panel.getByRole('button', { name: 'Unblock hosted AI' }).waitFor({ timeout: 3000 }).catch(() => check(false, 'blocking the hosted AI did nothing'));
   await shot(page, 'admin-player-panel');
   await page.keyboard.press('Escape');
+  check((await row.textContent()).includes('blocked'), 'the players list does not show the AI block');
   check((await row.textContent()).includes('Pro') && (await row.textContent()).includes('Kevin'), 'the list does not show the new tier and note');
+
+  begin('admin: Earth Online AI costs, warnings and settings');
+  await page.getByRole('tab', { name: 'Earth Online AI' }).click();
+  const aiTab = page.locator('[data-admin-tab=ai]');
+  await aiTab.getByText('$0.42').waitFor({ timeout: 3000 }).catch(() => check(false, "the AI tab does not show today's cost"));
+  check((await aiTab.locator('[data-ai-alerts]').textContent()).includes('25 hosted AI requests'), 'the AI tab does not show warnings');
+  await aiTab.getByLabel('Free Check-ins / 7 days').fill('3');
+  await aiTab.getByLabel('Pro at the cost cap').selectOption('luna');
+  await aiTab.getByRole('button', { name: 'Save settings' }).click();
+  await aiTab.getByText('Saved.').waitFor({ timeout: 3000 }).catch(() => check(false, 'saving the AI settings said nothing'));
+  check(db.adminState.aiConfig.tiers.free.checkin === 3 && db.adminState.aiConfig.tiers.pro.fallback === 'luna', 'the AI settings were not sent');
+  await shot(page, 'admin-ai');
 
   begin('admin: making license keys');
   await page.getByRole('tab', { name: 'License keys' }).click();
@@ -772,7 +831,7 @@ async function adminConsole(browser, url) {
   const audit = page.locator('[data-admin-tab=audit]');
   await audit.locator('tbody tr').first().waitFor({ timeout: 3000 });
   const actions = await audit.locator('tbody td.mono').allTextContents();
-  for (const a of ['grant', 'set_note', 'create_license_keys', 'revoke_license_key']) check(actions.includes(a), `the audit log has no ${a}`);
+  for (const a of ['grant', 'set_note', 'block_ai', 'set_ai_settings', 'create_license_keys', 'revoke_license_key']) check(actions.includes(a), `the audit log has no ${a}`);
   await page.getByRole('tab', { name: 'Tools' }).click();
   const restart = page.getByRole('button', { name: 'Restart numbers' });
   check(await restart.isDisabled(), 'restarting numbers should wait for RESTART to be typed');
@@ -859,6 +918,32 @@ async function cloudSync(browser, url) {
   check((await membership.locator('[data-device-active=true]').count()) === 1, 'the laptop should count towards the Beta tier');
   await membership.scrollIntoViewIfNeeded();
   await shot(laptop, 'membership-laptop');
+
+  begin('Earth Online AI: free once signed in, with a weekly allowance');
+  await laptop.getByRole('radio', { name: /^Earth Online AI/ }).click();
+  const aiPanel = laptop.locator('[data-earth-ai=signed-in]');
+  await aiPanel.waitFor({ timeout: 3000 }).catch(() => check(false, 'Earth Online AI does not show as ready when signed in'));
+  await aiPanel.getByText('Check-ins: 0 of 2 in the last 7 days').waitFor({ timeout: 3000 }).catch(() => check(false, 'Settings does not show the allowance'));
+  await aiPanel.scrollIntoViewIfNeeded();
+  await shot(laptop, 'earth-ai-settings');
+  await tab(laptop, 'Check-in');
+  await laptop.locator('textarea').fill('Mon: gym. Tue: gym.');
+  check((await laptop.locator('[data-char-count]').textContent())?.includes('/ 3,000 characters'), 'the check-in page does not show the character limit');
+  await laptop.locator('textarea').fill('x'.repeat(3001));
+  check(await laptop.getByRole('button', { name: 'Send to Game Master' }).isDisabled(), 'notes over the limit can still be sent');
+  await laptop.locator('textarea').fill('Mon: gym. Tue: gym.');
+  await laptop.getByRole('button', { name: 'Send to Game Master' }).click();
+  await laptop.getByText('A sturdy week, adventurer.').waitFor({ timeout: 4000 }).catch(() => check(false, 'no reply from Earth Online AI'));
+  check(db.aiUsed.checkin === 1, 'the check-in did not go to Earth Online AI');
+  await tab(laptop, 'Quests');
+  await laptop.getByRole('button', { name: /^Suggest/ }).click();
+  await laptop.locator('li.suggestion').first().waitFor({ timeout: 3000 }).catch(() => check(false, 'no quests from Earth Online AI'));
+  db.aiLimitExpected = true;
+  await laptop.getByRole('button', { name: /^Suggest/ }).click();
+  await laptop.getByText(/used all 1 quest suggestion in the last 7 days on Free/).waitFor({ timeout: 3000 }).catch(() => check(false, 'the used-up allowance is not explained'));
+  await shot(laptop, 'earth-ai-limit');
+  db.aiLimitExpected = false;
+  await tab(laptop, 'Settings');
 
   begin('sync: a new phone gets the character');
   const phone = await newPage(browser, { viewport: { width: 390, height: 844 }, db });
