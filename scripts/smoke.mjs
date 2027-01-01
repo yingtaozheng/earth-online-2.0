@@ -148,7 +148,7 @@ async function mockOtherAis(context) {
 /** A stand-in for Supabase: email codes plus one row, shared by every device that uses the same `db`. */
 async function mockCloud(context, db) {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-  const user = { id: '00000000-0000-0000-0000-00000000000a', email: 'smoke@example.com', aud: 'authenticated' };
+  const user = { id: '00000000-0000-0000-0000-00000000000a', email: 'smoke@example.com', aud: 'authenticated', app_metadata: db.admin ? { role: 'admin' } : {} };
   const part = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: user.id, exp })}.${part('sig')}`;
@@ -181,6 +181,10 @@ async function mockCloud(context, db) {
       check(request.headers().authorization === `Bearer ${token}`, 'profile request without the session');
       return reply(db.profile ? [db.profile] : []);
     }
+    if (pathname.includes('/rest/v1/rpc/')) {
+      check(request.headers().authorization === `Bearer ${token}`, 'membership request without the session');
+      return reply(membershipRpc(db, pathname.split('/').pop(), request.postDataJSON() ?? {}));
+    }
     if (pathname.endsWith('/rest/v1/saves')) {
       check(request.headers().authorization === `Bearer ${token}`, 'save request without the session');
       if (request.method() === 'GET') return reply(db.row ? [db.row] : []);
@@ -199,6 +203,104 @@ async function mockCloud(context, db) {
     check(false, `unexpected sync request ${request.method()} ${pathname}`);
     await route.abort();
   });
+}
+
+/** The memberships migration's three player functions, enough for the Settings section (one code works). */
+function membershipRpc(db, fn, body) {
+  const m = (db.membership ??= { tier: 'free', endsAt: null, maxDevices: null, devices: [], nextId: 1 });
+  const describe = () => {
+    const lim = m.tier === 'free' ? null : m.maxDevices;
+    const devices = m.devices.map((d, i) => ({
+      id: d.id, label: d.label, firstSeen: d.at, lastSeen: d.at, thisDevice: d.device === body.device, active: lim === null || i < lim,
+    }));
+    const here = devices.find((d) => d.thisDevice);
+    return { tier: m.tier, source: m.tier === 'free' ? null : 'redeem', endsAt: m.endsAt, maxDevices: lim, deviceActive: !here || here.active, nextUnbindAt: null, devices };
+  };
+  if (fn.startsWith('admin_')) return adminRpc(db, fn, body, describe);
+  if (fn === 'my_membership') {
+    check(/^[0-9a-f]{32}$/.test(body.device ?? ''), 'the app sent no device ID');
+    if (!m.devices.some((d) => d.device === body.device)) m.devices.push({ id: m.nextId++, device: body.device, label: body.label, at: new Date().toISOString() });
+    return describe();
+  }
+  if (fn === 'redeem_license_key') {
+    if (body.code !== 'EARTH-BETA-2345-6789') return { ok: false, error: 'invalid' };
+    Object.assign(m, { tier: 'beta', maxDevices: 1, endsAt: new Date(Date.now() + 90 * 86_400_000).toISOString() });
+    return { ok: true, membership: describe() };
+  }
+  if (fn === 'remove_my_device') {
+    m.devices = m.devices.filter((d) => d.id !== body.device_id);
+    return { ok: true, membership: describe() };
+  }
+  check(false, `unexpected database function ${fn}`);
+  return null;
+}
+
+/** The admin console's functions, over the same pretend account as membershipRpc. */
+function adminRpc(db, fn, body, describe) {
+  check(Boolean(db.admin), `${fn} was called by an account that is not an admin`);
+  const m = db.membership;
+  const a = (db.adminState ??= { ents: [], keys: [], audit: [], note: null, nextId: 1 });
+  const log = (action, details) => a.audit.unshift({ at: new Date().toISOString(), action, admin: 'smoke@example.com', target: 'smoke@example.com', targetPlayerNo: 1, details });
+  const rank = { beta: 1, pro: 2, developer: 3 };
+  const settle = () => {
+    const best = a.ents.filter((e) => e.status === 'active').sort((x, y) => rank[y.tier] - rank[x.tier])[0];
+    Object.assign(m, best ? { tier: best.tier, maxDevices: best.max_devices, endsAt: best.ends_at } : { tier: 'free', maxDevices: null, endsAt: null });
+  };
+  switch (fn) {
+    case 'admin_list_users': {
+      const d = describe();
+      const ent = a.ents.find((e) => e.status === 'active' && e.tier === d.tier);
+      return [{ userId: '00000000-0000-0000-0000-00000000000a', email: 'smoke@example.com', playerNo: 1, note: a.note, createdAt: '2026-12-30T09:00:00Z',
+        lastSignInAt: new Date().toISOString(), confirmed: true, tier: d.tier, entitlementId: ent?.id ?? null, source: d.source, endsAt: d.endsAt,
+        maxDevices: d.maxDevices, devices: d.devices.length, failedRedeems24h: 0 }];
+    }
+    case 'admin_user_detail':
+      return { membership: describe(), entitlements: a.ents, redemptions: [], unbinds: [] };
+    case 'admin_grant': {
+      const ends_at = body.days ? new Date(Date.now() + body.days * 86_400_000).toISOString() : null;
+      a.ents.unshift({ id: a.nextId++, tier: body.tier, source: 'admin', starts_at: new Date().toISOString(), ends_at, status: 'active', max_devices: body.max_devices, note: body.note, created_at: new Date().toISOString() });
+      settle();
+      log('grant', { tier: body.tier, days: body.days });
+      return a.nextId - 1;
+    }
+    case 'admin_update_entitlement': {
+      const e = a.ents.find((x) => x.id === body.entitlement_id);
+      if (body.new_status) e.status = body.new_status;
+      if (body.new_ends_at) e.ends_at = body.new_ends_at;
+      if (body.clear_end) e.ends_at = null;
+      if (body.new_tier) e.tier = body.new_tier;
+      if (body.new_max_devices) e.max_devices = body.new_max_devices;
+      settle();
+      log('update_entitlement', { entitlement: e.id });
+      return null;
+    }
+    case 'admin_create_license_keys': {
+      const pick = () => Array.from({ length: 4 }, () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 31)]).join('');
+      const codes = Array.from({ length: body.how_many }, () => `EARTH-${pick()}-${pick()}-${pick()}`);
+      for (const c of codes) a.keys.unshift({ id: a.nextId++, hint: c.slice(-4), tier: body.tier, days: body.days, maxDevices: body.max_devices, maxUses: body.max_uses,
+        uses: 0, expiresAt: body.expires_at, revoked: false, note: body.note, createdAt: new Date().toISOString(), redeemedBy: [] });
+      log('create_license_keys', { count: body.how_many, tier: body.tier });
+      return codes;
+    }
+    case 'admin_list_license_keys':
+      return a.keys;
+    case 'admin_revoke_license_key':
+      a.keys.find((k) => k.id === body.key_id).revoked = true;
+      log('revoke_license_key', { key: body.key_id });
+      return null;
+    case 'admin_set_note':
+      a.note = body.note;
+      log('set_note', { note: body.note });
+      return null;
+    case 'admin_audit_log_recent':
+      return a.audit;
+    case 'admin_restart_player_numbers':
+      log('restart_player_numbers', { numbered: 1 });
+      return 1;
+    default:
+      check(false, `unexpected admin function ${fn}`);
+      return null;
+  }
 }
 
 async function newPage(browser, { save, viewport, db, tutorial = false }) {
@@ -599,6 +701,93 @@ async function aiServices(browser, url) {
   await page.context().close();
 }
 
+async function adminConsole(browser, url) {
+  const adminUrl = new URL('admin/', url).href;
+  const signIn = async (page) => {
+    await page.goto(url);
+    await enterGame(page);
+    await tab(page, 'Settings');
+    await page.getByLabel('Email', { exact: true }).fill('smoke@example.com');
+    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
+    await page.getByLabel('Code', { exact: true }).fill('12345678');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.locator('[data-sync=synced]').waitFor({ timeout: 6000 }).catch(() => check(false, 'never reached "Synced"'));
+  };
+
+  begin('admin: asks to sign in first, and turns away players');
+  const visitor = await newPage(browser, { viewport: { width: 1280, height: 800 }, db: { row: null, writes: 0 } });
+  await visitor.goto(adminUrl);
+  await visitor.locator('[data-admin-state=signed-out]').waitFor({ timeout: 5000 }).catch(() => check(false, 'the console does not ask a signed-out visitor to sign in'));
+  check((await visitor.getByText('Players', { exact: true }).count()) === 0, 'a signed-out visitor sees the console');
+  await signIn(visitor);
+  await visitor.goto(adminUrl);
+  await visitor.locator('[data-admin-state=not-admin]').waitFor({ timeout: 5000 }).catch(() => check(false, 'the console does not turn away a player who is not an admin'));
+  await visitor.context().close();
+
+  begin('admin: players, granting a tier, and a note');
+  const db = { row: null, writes: 0, admin: true, profile: { player_no: 1, created_at: '2026-12-30T09:00:00Z' } };
+  const page = await newPage(browser, { viewport: { width: 1280, height: 800 }, db });
+  await signIn(page);
+  await page.goto(adminUrl);
+  const row = page.locator('[data-admin-tab=players] tr[data-user="smoke@example.com"]');
+  await row.waitFor({ timeout: 5000 }).catch(() => check(false, 'the players list is empty'));
+  check((await row.textContent()).includes('#0001') && (await row.textContent()).includes('Free'), 'the player row should show #0001 on Free');
+  await shot(page, 'admin-players');
+  await row.getByRole('button', { name: 'Manage' }).click();
+  const panel = page.locator('[data-admin-panel="smoke@example.com"]');
+  await panel.waitFor();
+  await panel.getByLabel('Grant tier').selectOption('pro');
+  await panel.getByLabel('Grant duration').selectOption({ label: '1 year' });
+  await panel.getByRole('button', { name: 'Grant' }).click();
+  await panel.locator('[data-entitlement]').first().waitFor({ timeout: 3000 }).catch(() => check(false, 'granting Pro added no entitlement'));
+  await panel.getByLabel('Note', { exact: true }).fill('Kevin');
+  await panel.getByRole('button', { name: 'Save note' }).click();
+  await page.waitForTimeout(300);
+  await shot(page, 'admin-player-panel');
+  await page.keyboard.press('Escape');
+  check((await row.textContent()).includes('Pro') && (await row.textContent()).includes('Kevin'), 'the list does not show the new tier and note');
+
+  begin('admin: making license keys');
+  await page.getByRole('tab', { name: 'License keys' }).click();
+  const keys = page.locator('[data-admin-tab=keys]');
+  await keys.getByLabel('Lasts', { exact: true }).selectOption('custom');
+  await keys.getByLabel('Lasts in days').fill('45');
+  await keys.getByLabel('How many').fill('3');
+  await keys.getByRole('button', { name: 'Make 3 codes' }).click();
+  const fresh = keys.locator('[data-new-codes] pre');
+  await fresh.waitFor({ timeout: 3000 }).catch(() => check(false, 'no new codes shown'));
+  const codes = (await fresh.textContent()).trim().split('\n');
+  check(codes.length === 3 && codes.every((c) => /^EARTH-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/.test(c)), 'the new codes have the wrong shape');
+  const [csv] = await Promise.all([page.waitForEvent('download', { timeout: 3000 }).catch(() => null), keys.getByRole('button', { name: 'Download CSV' }).click()]);
+  const text = csv ? readFileSync(await csv.path(), 'utf8') : '';
+  check(text.startsWith('code,tier,days') && codes.every((c) => text.includes(c)), 'the CSV does not hold the codes');
+  check((await keys.locator('tbody tr').count()) === 3, 'the keys table does not list the new codes');
+  check((await keys.locator('tbody tr').first().textContent()).includes('45 days'), 'a custom length was not used');
+  await shot(page, 'admin-keys');
+  await keys.locator('tbody tr').first().getByRole('button', { name: 'Withdraw' }).click();
+  await keys.locator('tbody tr.revoked').waitFor({ timeout: 3000 }).catch(() => check(false, 'withdrawing a code did not mark it'));
+
+  begin('admin: audit log and the number restart');
+  await page.getByRole('tab', { name: 'Audit log' }).click();
+  const audit = page.locator('[data-admin-tab=audit]');
+  await audit.locator('tbody tr').first().waitFor({ timeout: 3000 });
+  const actions = await audit.locator('tbody td.mono').allTextContents();
+  for (const a of ['grant', 'set_note', 'create_license_keys', 'revoke_license_key']) check(actions.includes(a), `the audit log has no ${a}`);
+  await page.getByRole('tab', { name: 'Tools' }).click();
+  const restart = page.getByRole('button', { name: 'Restart numbers' });
+  check(await restart.isDisabled(), 'restarting numbers should wait for RESTART to be typed');
+  await page.getByLabel('Type RESTART').fill('RESTART');
+  await restart.click();
+  await page.getByText('Renumbered 1 account from #0001.').waitFor({ timeout: 3000 }).catch(() => check(false, 'the restart did not report'));
+
+  begin('admin: fits a phone');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('tab', { name: 'Players' }).click();
+  await row.waitFor();
+  await noSideScroll(page, 'admin console');
+  await page.context().close();
+}
+
 async function cloudSync(browser, url) {
   const db = { row: null, writes: 0, profile: { player_no: 1, created_at: '2026-12-30T09:00:00Z' } };
   const synced = (page) =>
@@ -648,6 +837,29 @@ async function cloudSync(browser, url) {
   await laptop.locator('[data-sync]').scrollIntoViewIfNeeded();
   await shot(laptop, 'sync-laptop');
 
+  begin('membership: Free to start, a Beta code, and the pass on the card');
+  const membership = laptop.locator('.membership');
+  await membership.waitFor({ timeout: 4000 }).catch(() => check(false, 'no Membership section after signing in'));
+  check((await membership.locator('.tier-chip').textContent()) === 'Free', 'a new account should be on Free');
+  check((await membership.locator('.device-row').count()) === 1 && (await membership.locator('.device-row').textContent()).includes('This device'), 'this device is not listed');
+  const keyBox = laptop.getByLabel('License key');
+  await keyBox.fill('earth beta 2345 678');
+  check((await keyBox.inputValue()) === 'EARTH-BETA-2345-678', 'the code box does not format what is typed');
+  await laptop.getByRole('button', { name: 'Redeem' }).click();
+  check((await membership.getByRole('status').textContent())?.includes('EARTH-XXXX-XXXX-XXXX'), 'a short code is not explained');
+  await keyBox.fill('EARTH-WXYZ-2345-6789');
+  await laptop.getByRole('button', { name: 'Redeem' }).click();
+  await membership.getByText("That code doesn't exist").waitFor({ timeout: 3000 }).catch(() => check(false, 'a wrong code is not explained'));
+  await keyBox.fill('earthbeta23456789');
+  await laptop.getByRole('button', { name: 'Redeem' }).click();
+  await membership.getByText('Code redeemed.').waitFor({ timeout: 3000 }).catch(() => check(false, 'redeeming a good code said nothing'));
+  check((await membership.locator('.tier-chip').textContent()) === 'Beta Tester', 'the tier did not change to Beta Tester');
+  check((await keyBox.inputValue()) === '', 'the code box was not cleared');
+  check((await laptop.locator('.player-card-pass').textContent()) === 'Beta Tester Pass', 'the player card has no Beta Tester Pass');
+  check((await membership.locator('[data-device-active=true]').count()) === 1, 'the laptop should count towards the Beta tier');
+  await membership.scrollIntoViewIfNeeded();
+  await shot(laptop, 'membership-laptop');
+
   begin('sync: a new phone gets the character');
   const phone = await newPage(browser, { viewport: { width: 390, height: 844 }, db });
   await phone.goto(url);
@@ -658,6 +870,16 @@ async function cloudSync(browser, url) {
   await signIn(phone);
   await synced(phone);
   await noSideScroll(phone, 'settings with sync');
+
+  begin('membership: a second device waits for a place, and gets one when the first is removed');
+  const phoneMembership = phone.locator('.membership');
+  await phoneMembership.locator('[data-device-waiting]').waitFor({ timeout: 4000 }).catch(() => check(false, 'the phone should wait for a device place'));
+  await phoneMembership.scrollIntoViewIfNeeded();
+  await shot(phone, 'membership-phone-waiting');
+  await phoneMembership.locator('.device-row', { hasNotText: 'This device' }).getByRole('button', { name: 'Remove' }).click();
+  await phoneMembership.locator('[data-device-waiting]').waitFor({ state: 'detached', timeout: 3000 }).catch(() => check(false, 'removing the laptop did not free its place'));
+  check((await phoneMembership.locator('.device-row').count()) === 1, 'the removed device is still listed');
+  await noSideScroll(phone, 'settings with membership');
   await tab(phone, 'Character');
   check((await phone.locator('h1').first().textContent())?.includes('Smoke Tester'), 'the character did not arrive');
   check((await phone.locator('.toast').count()) === 0, 'progress from another device was announced as new');
@@ -761,7 +983,10 @@ try {
   await tutorialOnPhone(browser, url);
   await legalPages(browser, url);
   await aiServices(browser, url);
-  await withCloudBuild((cloudUrl) => cloudSync(browser, cloudUrl));
+  await withCloudBuild(async (cloudUrl) => {
+    await cloudSync(browser, cloudUrl);
+    await adminConsole(browser, cloudUrl);
+  });
 } catch (e) {
   failures.push(`${step}: ${e?.message ?? e}`);
 } finally {

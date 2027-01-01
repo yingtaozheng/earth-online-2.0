@@ -32,7 +32,8 @@
         <h2>1. What stays on your device</h2>
         <p>
           Your character, stats, rules, tasks, achievements, history, check-in texts, the check-in you are still
-          writing, your settings and any AI keys are kept in your browser's storage. We never receive them unless you
+          writing, your settings, any AI keys and a random ID for the device (used only if you sign in, section 2)
+          are kept in your browser's storage. We never receive them unless you
           turn on sync (section 2). Clearing the site's data in your browser, or <em>Settings → New game</em>, removes
           them from that device.
         </p>
@@ -55,6 +56,20 @@
               <td>To show your player card ("Genesis Player #0001"). Before the official launch, numbers may be started again from #0001 once, so yours can change; after that they are never reused</td>
             </tr>
             <tr>
+              <td>For each device you open the game on while signed in: a fingerprint (hash) of that browser's random
+                ID, a label such as "Chrome on macOS", and when it was first and last used</td>
+              <td>To list your devices in Settings and count a membership on the number of devices it allows</td>
+            </tr>
+            <tr>
+              <td>If you redeem a license key or are given a tier: the tier, where it came from, when it starts and
+                ends, and each attempt to redeem a code (when, which code, and whether it worked)</td>
+              <td>To give you what the code or grant includes, and to pause redeeming after repeated wrong codes</td>
+            </tr>
+            <tr>
+              <td>A private note the person running Earth Online may add to your account, such as who you are</td>
+              <td>To run the beta and answer your messages</td>
+            </tr>
+            <tr>
               <td>For each signed-in device: its IP address and browser details, recorded by our sign-in provider</td>
               <td>To keep sessions working and to protect accounts from misuse</td>
             </tr>
@@ -69,6 +84,11 @@
           <strong>Your check-in texts are currently stored as you wrote them, not encrypted, so the person running
           Earth Online can technically read them.</strong> We do not look at them, and we plan to encrypt them on your
           device before upload; this policy will change when that is done.
+        </p>
+        <p>
+          The person running Earth Online has an admin page that shows, for each account, the email address, player
+          number, tier, devices, codes tried and the private note above. It does not show your save. Every change made
+          there is logged.
         </p>
         <p>
           Sign-in emails come from no-reply@earthlog.online and are sent by
@@ -107,7 +127,7 @@
         <h2>6. How long we keep it</h2>
         <ul>
           <li>On your device: until you delete it.</li>
-          <li>Your account and cloud save: until you ask us to delete them.</li>
+          <li>Your account and cloud save, with its tier, devices, codes tried and note: until you ask us to delete them.</li>
           <li>Sign-in records and service logs: for the short periods our providers keep them.</li>
         </ul>
 

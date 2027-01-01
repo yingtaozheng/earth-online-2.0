@@ -7,6 +7,8 @@ import pkg from './package.json' with { type: 'json' };
 export default defineConfig({
   base: './',
   plugins: [react()],
+  // Two pages: the game, and the admin console at admin/ (its code never loads for players).
+  build: { rollupOptions: { input: { main: 'index.html', admin: 'admin/index.html' } } },
   // The one source of the version the app shows (data/app.ts).
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   test: {

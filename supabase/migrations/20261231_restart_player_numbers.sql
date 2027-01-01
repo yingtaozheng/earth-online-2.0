@@ -6,8 +6,9 @@
 --
 --   select public.restart_player_numbers();   -- returns how many accounts were numbered
 --
--- Players and the app cannot call it: only the database owner (the SQL editor) and, later, the admin console's
--- server function with the service role. Safe to run more than once. Also appended to supabase/schema.sql.
+-- Players and the app cannot call it: only the database owner (the SQL editor) and the admin console, through
+-- admin_restart_player_numbers() (20261231_memberships.sql), which checks the admin role. Safe to run more than
+-- once. Also appended to supabase/schema.sql.
 
 create or replace function public.restart_player_numbers() returns bigint
   language plpgsql security definer set search_path = '' as $$

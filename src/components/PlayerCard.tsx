@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { STAT_LIST } from '../data/defaults';
 import { fetchProfile } from '../lib/cloud';
+import { PASS_TITLES } from '../lib/membership';
 import { isGenesis, memberSince, playerTitle, type PlayerProfile } from '../lib/player';
 import { classTitle, rankTitle } from '../lib/scoring';
+import { useMembership } from '../state/membership';
 import { useCharacter, useGame } from '../state/store';
 import type { StatValues } from '../types';
 
@@ -12,6 +14,8 @@ interface CardData {
   title: string;
   stats: StatValues;
   site: string;
+  /** "Beta Tester Pass" and the like; none on Free. */
+  pass: string | null;
 }
 
 const WIDTH = 1080;
@@ -48,7 +52,7 @@ export function drawCard(canvas: HTMLCanvasElement, card: CardData) {
   ctx.fillStyle = text2;
   ctx.font = `600 44px ${font}`;
   ctx.fillText(card.title, WIDTH / 2, 360, WIDTH - 160);
-  ctx.fillText(`Member since ${memberSince(card.profile)}`, WIDTH / 2, 420);
+  ctx.fillText(`Member since ${memberSince(card.profile)}${card.pass ? ` · ${card.pass}` : ''}`, WIDTH / 2, 420, WIDTH - 160);
 
   // The six stats, the same shape as the Character page radar.
   const cx = WIDTH / 2;
@@ -111,6 +115,8 @@ export function PlayerCardSection({ userId }: { userId: string }) {
   const { state } = useGame();
   const { stats, level } = useCharacter();
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
+  const membership = useMembership(userId);
+  const pass = membership ? PASS_TITLES[membership.tier] : null;
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -128,7 +134,7 @@ export function PlayerCardSection({ userId }: { userId: string }) {
   async function share() {
     setMessage('');
     const canvas = document.createElement('canvas');
-    drawCard(canvas, { profile: profile!, name: state.settings.characterName, title, stats, site });
+    drawCard(canvas, { profile: profile!, name: state.settings.characterName, title, stats, site, pass });
     const blob = await toBlob(canvas);
     if (!blob) return setMessage('Could not draw the card in this browser.');
     const file = new File([blob], `earth-online-player-${profile!.playerNo}.png`, { type: 'image/png' });
@@ -152,6 +158,7 @@ export function PlayerCardSection({ userId }: { userId: string }) {
   return (
     <div className={`player-card ${isGenesis(profile.playerNo) ? 'genesis' : ''}`} data-player-no={profile.playerNo}>
       <span className="player-card-title">🌍 {playerTitle(profile.playerNo)}</span>
+      {pass && <span className="player-card-pass">{pass}</span>}
       <strong className="player-card-name">{state.settings.characterName}</strong>
       <span className="small muted">
         {title} · Member since {memberSince(profile)}
