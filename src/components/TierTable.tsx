@@ -7,7 +7,7 @@ import { t as tr } from '../i18n';
 
 const EMBLEMS: Record<Tier, string> = { free: '🌱', beta: '🧪', pro: '⭐', developer: '🌍' };
 
-const TAB_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta', pro: 'Pro', developer: 'Developer' };
+const TAB_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta', pro: 'Pro', developer: 'Sponsor' };
 
 // Whole phrases as keys ("check-ins a week"), so each reads naturally in Chinese.
 const weekly = (n: number | null, one: string, many: string) =>
