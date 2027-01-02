@@ -6,7 +6,7 @@ import { useSync } from '../state/sync';
 
 const EMBLEMS: Record<Tier, string> = { free: '🌱', beta: '🧪', pro: '⭐', developer: '🌍' };
 
-const TAB_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta', pro: 'Pro', developer: 'Developer' };
+const TAB_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta', pro: 'Pro', developer: 'Sponsor' };
 
 const weekly = (n: number | null, one: string, many: string) =>
   n === null ? { value: 'No limit', label: `${many} a week` } : { value: String(n), label: `${n === 1 ? one : many} a week` };
