@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Changed
+
+- The top tier is now called Sponsor. To get it, contact support@earthlog.online.
+
 ## [1.9.0] - 2027-01-02
 
 ### Added

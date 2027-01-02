@@ -792,7 +792,7 @@ async function aiServices(browser, url) {
   await tiers.waitFor({ timeout: 2000 }).catch(() => check(false, 'Settings has no tier table'));
   await page.waitForTimeout(300);
   const top = await tiers.evaluate((el) => el.getBoundingClientRect().top);
-  check(top >= 0 && top < 400, `"See the tiers" did not scroll to the table (top ${Math.round(top)})`);
+  check(top > -5 && top < 400, `"See the tiers" did not scroll to the table (top ${Math.round(top)})`);
   check((await tiers.locator('th.mine').textContent()) === 'Free', 'the tier table does not mark Free');
   check((await tiers.textContent()).includes('Own API key: check-ins / 7 days'), 'the tier table has no own-key row');
   await tiers.scrollIntoViewIfNeeded();

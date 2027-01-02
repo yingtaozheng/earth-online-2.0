@@ -40,7 +40,7 @@ export const TIER_RULES: Record<Tier, TierRules> = {
     ownKey: { checkin: null, quests: null },
   },
   developer: {
-    howToGet: 'Given by the team',
+    howToGet: 'Contact us: support@earthlog.online',
     earth: { checkin: 50, quests: 25, rules: 200, chars: 20000, model: 'Any' },
     ownKey: { checkin: null, quests: null },
   },

@@ -29,7 +29,8 @@ export interface Membership {
   devices: MembershipDevice[];
 }
 
-export const TIER_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta Tester', pro: 'Pro', developer: 'Developer' };
+// The highest tier is stored as `developer` (database, entitlements, license keys) but shown as Sponsor (owner's choice).
+export const TIER_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta Tester', pro: 'Pro', developer: 'Sponsor' };
 
 /** The line on the player card (roadmap §7). Free shows none. */
 export const PASS_TITLES: Record<Tier, string | null> = {
