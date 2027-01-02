@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { EarthCanvas, easeInOut, type EarthHandle, type EarthViewSpec, type Easing } from './EarthCanvas';
 import { prefersReducedMotion, useSessionSummary, useStartFlow, type StartProps } from './shared';
 import { VERSION_LABEL } from '../../data/app';
+import { t as tr } from '../../i18n';
 
 /** Timeline in ms. The CSS under `.orbit` uses the same numbers. */
 const INTRO_MS = 3400; // camera settles, then title and controls fade in
@@ -78,27 +79,27 @@ export function OrbitStart({ onEnter, onDone, onIdle }: StartProps) {
       data-screen="start"
       role="dialog"
       aria-modal="true"
-      aria-label="Earth Online 2.0"
+      aria-label={tr("Earth Online 2.0")}
       onClick={skipIntro}
     >
       <EarthCanvas ref={earth} initial={reduced ? LIMB : FAR} />
       <div className="orbit-shade" aria-hidden />
 
       <div className="orbit-meta">
-        Earth Online · {VERSION_LABEL}
+        {tr("Earth Online · ")}{VERSION_LABEL}
         <br />
-        <b className="orbit-day">Day {session.day}</b> · Week of {session.week}
+        <b className="orbit-day">{tr('Day {0}', { 0: session.day })}</b>{tr(" · Week of ")}{session.week}
       </div>
 
       <div className="orbit-center">
         <h1 className="orbit-title">
-          Earth <span>Online</span>
+          {tr("Earth ")}<span>{tr("Online")}</span>
         </h1>
-        <p className="orbit-tagline">Level up your real life</p>
+        <p className="orbit-tagline">{tr("Level up your real life")}</p>
 
         <div className="orbit-server">
           <span className="orbit-live" aria-hidden />
-          <span>Server: Earth</span>
+          <span>{tr("Server: Earth")}</span>
           <span className="orbit-who">
             {session.name} · <b>{session.title}</b>
           </span>
@@ -112,13 +113,13 @@ export function OrbitStart({ onEnter, onDone, onIdle }: StartProps) {
           aria-disabled={!ready}
           tabIndex={ready ? 0 : -1}
         >
-          Continue
+          {tr("Continue")}
         </button>
-        <span className="orbit-prompt">{ready ? 'or press Enter' : 'Press Enter to start · tap to skip'}</span>
+        <span className="orbit-prompt">{ready ? tr("or press Enter") : tr("Press Enter to start · tap to skip")}</span>
       </div>
 
       <div className="orbit-foot">
-        <div className="orbit-tip">Tip: {TIPS[session.day % TIPS.length]}</div>
+        <div className="orbit-tip">{tr("Tip: ")}{tr(TIPS[session.day % TIPS.length])}</div>
       </div>
 
       <div className="orbit-flash" aria-hidden />

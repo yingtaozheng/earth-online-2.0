@@ -7,6 +7,7 @@ import type { FollowUpQuestion, GameState, QuestSuggestion, StatChange, StatDelt
 import { STAT_IDS } from '../types';
 import { AiError, activeAi } from './ai';
 import type { AiKind } from './hostedAi';
+import { replyLanguageRule } from '../i18n';
 import { uid } from './id';
 import { recordOwnKeyUse } from './ownKeyUsage';
 import { computeStats, formatDeltas, isTaskDone, nextStatGoal, statsWeakestFirst, sumDeltas } from './scoring';
@@ -99,7 +100,8 @@ HOW TO SCORE
    matching that stat's rules. Ask at most 4 questions, most important first.
 5. Each stat's total change is capped at ±${state.settings.weeklyCapPerStat} per week by the game; you don't need to enforce it.
 6. If an open task (listed in the user message) was clearly done, include its id in completedTaskIds.
-7. Be fair and encouraging, never preachy. Keep reasons short and concrete.`;
+7. Be fair and encouraging, never preachy. Keep reasons short and concrete.
+8. ${replyLanguageRule()} The schedule may be in any language.`;
 }
 
 export function buildUserPrompt(state: GameState, schedule: string, weekLabel: string, weekId: string): string {
@@ -245,7 +247,8 @@ HOW TO DESIGN QUESTS
 5. Do not repeat or lightly reword a task the player already has.
 6. "reason" is one short, encouraging sentence that names the evidence or the gap. When a quest
    helps reach a listed milestone, mention it.
-7. If there is no history yet, rely on the stats and the rule book, and keep quests easy to start.`;
+7. If there is no history yet, rely on the stats and the rule book, and keep quests easy to start.
+8. ${replyLanguageRule()}`;
 }
 
 /** Keeps only the gains (sign 1) or only the losses (sign -1). */

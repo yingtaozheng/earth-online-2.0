@@ -7,6 +7,7 @@ import { classTitle, rankTitle } from '../lib/scoring';
 import { useMembership } from '../state/membership';
 import { useCharacter, useGame } from '../state/store';
 import type { StatValues } from '../types';
+import { t as tr } from '../i18n';
 
 interface CardData {
   profile: PlayerProfile;
@@ -52,7 +53,7 @@ export function drawCard(canvas: HTMLCanvasElement, card: CardData) {
   ctx.fillStyle = text2;
   ctx.font = `600 44px ${font}`;
   ctx.fillText(card.title, WIDTH / 2, 360, WIDTH - 160);
-  ctx.fillText(`Member since ${memberSince(card.profile)}${card.pass ? ` · ${card.pass}` : ''}`, WIDTH / 2, 420, WIDTH - 160);
+  ctx.fillText(tr("Member since {0}{1}", { 0: memberSince(card.profile), 1: card.pass ? ` · ${card.pass}` : '' }), WIDTH / 2, 420, WIDTH - 160);
 
   // The six stats, the same shape as the Character page radar.
   const cx = WIDTH / 2;
@@ -116,7 +117,7 @@ export function PlayerCardSection({ userId }: { userId: string }) {
   const { stats, level } = useCharacter();
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const membership = useMembership(userId);
-  const pass = membership ? PASS_TITLES[membership.tier] : null;
+  const pass = membership ? (PASS_TITLES[membership.tier] && tr(PASS_TITLES[membership.tier]!)) : null;
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -136,7 +137,7 @@ export function PlayerCardSection({ userId }: { userId: string }) {
     const canvas = document.createElement('canvas');
     drawCard(canvas, { profile: profile!, name: state.settings.characterName, title, stats, site, pass });
     const blob = await toBlob(canvas);
-    if (!blob) return setMessage('Could not draw the card in this browser.');
+    if (!blob) return setMessage(tr("Could not draw the card in this browser."));
     const file = new File([blob], `earth-online-player-${profile!.playerNo}.png`, { type: 'image/png' });
     const text = `I'm ${playerTitle(profile!.playerNo)} on Earth Online 🌍 ${location.origin}${location.pathname}`;
     if (navigator.canShare?.({ files: [file] })) {
@@ -152,7 +153,7 @@ export function PlayerCardSection({ userId }: { userId: string }) {
     link.download = file.name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-    setMessage('Saved the card as a picture.');
+    setMessage(tr("Saved the card as a picture."));
   }
 
   return (
@@ -161,11 +162,11 @@ export function PlayerCardSection({ userId }: { userId: string }) {
       {pass && <span className="player-card-pass">{pass}</span>}
       <strong className="player-card-name">{state.settings.characterName}</strong>
       <span className="small muted">
-        {title} · Member since {memberSince(profile)}
+        {title}{tr(" · Member since ")}{memberSince(profile)}
       </span>
       <div className="row">
         <button className="btn small" onClick={share}>
-          Share my card
+          {tr("Share my card")}
         </button>
         {message && <span className="small muted">{message}</span>}
       </div>

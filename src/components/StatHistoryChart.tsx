@@ -5,6 +5,7 @@ import { shortWeekLabel, weekLabel } from '../lib/week';
 import type { StatId } from '../types';
 import { STAT_IDS } from '../types';
 import { statColor } from './StatChip';
+import { t as tr } from '../i18n';
 
 const HEIGHT = 280;
 const DODGE_PX = 2.5;
@@ -84,7 +85,7 @@ export function StatHistoryChart({ points }: { points: WeekPoint[] }) {
   return (
     <div>
       <div className="spread">
-        <div className="legend" role="group" aria-label="Show or hide stats">
+        <div className="legend" role="group" aria-label={tr("Show or hide stats")}>
           {STAT_IDS.map((id) => (
             <button key={id} type="button" aria-pressed={visible.has(id)} onClick={() => toggle(id)} style={statColor(id)}>
               <span className="swatch" aria-hidden />
@@ -94,7 +95,7 @@ export function StatHistoryChart({ points }: { points: WeekPoint[] }) {
           ))}
         </div>
         <button type="button" className="btn small ghost" onClick={() => setShowTable((v) => !v)}>
-          {showTable ? 'Show chart' : 'Show table'}
+          {showTable ? tr("Show chart") : tr("Show table")}
         </button>
       </div>
 
@@ -103,7 +104,7 @@ export function StatHistoryChart({ points }: { points: WeekPoint[] }) {
           <table>
             <thead>
               <tr>
-                <th>Week</th>
+                <th>{tr("Week")}</th>
                 {STAT_IDS.map((id) => (
                   <th key={id}>{STATS[id].abbr}</th>
                 ))}
@@ -112,7 +113,7 @@ export function StatHistoryChart({ points }: { points: WeekPoint[] }) {
             <tbody>
               {[...points].reverse().map((p) => (
                 <tr key={p.weekId}>
-                  <td>{p.isStart ? "Start" : weekLabel(p.weekId)}</td>
+                  <td>{p.isStart ? tr("Start") : weekLabel(p.weekId)}</td>
                   {STAT_IDS.map((id) => {
                     const d = p.change[id];
                     return (
@@ -129,7 +130,7 @@ export function StatHistoryChart({ points }: { points: WeekPoint[] }) {
         </div>
       ) : (
         <div className="viz" ref={ref}>
-          <svg width={width} height={HEIGHT} role="img" aria-label="Stat values by week">
+          <svg width={width} height={HEIGHT} role="img" aria-label={tr("Stat values by week")}>
             <g transform={`translate(${M.left},${M.top})`}>
               {ticks.map((t) => (
                 <g key={t}>
@@ -143,7 +144,7 @@ export function StatHistoryChart({ points }: { points: WeekPoint[] }) {
               {points.map((p, i) =>
                 i % xLabelEvery === 0 || i === points.length - 1 ? (
                   <text key={p.weekId} className="tick" x={x(i)} y={innerH + 18} textAnchor="middle">
-                    {p.isStart ? "Start" : shortWeekLabel(p.weekId)}
+                    {p.isStart ? tr("Start") : shortWeekLabel(p.weekId)}
                   </text>
                 ) : null,
               )}
@@ -196,7 +197,7 @@ export function StatHistoryChart({ points }: { points: WeekPoint[] }) {
                 right: tooltipLeft > width / 2 ? width - tooltipLeft + 12 : undefined,
               }}
             >
-              <strong>{hp.isStart ? "Starting stats" : weekLabel(hp.weekId)}</strong>
+              <strong>{hp.isStart ? tr("Starting stats") : weekLabel(hp.weekId)}</strong>
               {shown.map((id) => {
                 const d = hp.change[id];
                 return (

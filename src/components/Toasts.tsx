@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatDeltas, rankTitle, unlockedAchievementIds } from '../lib/scoring';
 import { useCharacter, useGame } from '../state/store';
+import { t as tr } from '../i18n';
 
 interface Toast {
   id: number;
@@ -33,11 +34,11 @@ export function Toasts() {
 
     const fresh: Toast[] = [];
     if (level > before.level) {
-      fresh.push({ id: nextId++, icon: '⭐', title: `Level up! You are now Lv ${level}`, detail: rankTitle(level) });
+      fresh.push({ id: nextId++, icon: '⭐', title: tr("Level up! You are now Lv {0}", { 0: level }), detail: rankTitle(level) });
     }
     for (const a of state.achievements) {
       if (unlocked.has(a.id) && !before.unlocked.has(a.id)) {
-        fresh.push({ id: nextId++, icon: a.icon, title: `Achievement unlocked: ${a.title}`, detail: formatDeltas(a.reward) });
+        fresh.push({ id: nextId++, icon: a.icon, title: tr("Achievement unlocked: {0}", { 0: a.title }), detail: formatDeltas(a.reward) });
       }
     }
     if (fresh.length === 0) return;
@@ -51,7 +52,7 @@ export function Toasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
-        <button key={t.id} className="toast" onClick={() => setToasts((list) => list.filter((x) => x.id !== t.id))} title="Dismiss">
+        <button key={t.id} className="toast" onClick={() => setToasts((list) => list.filter((x) => x.id !== t.id))} title={tr("Dismiss")}>
           <span className="toast-icon" aria-hidden>
             {t.icon}
           </span>

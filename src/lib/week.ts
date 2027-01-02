@@ -1,6 +1,8 @@
 // A week is identified by the local calendar date of its first day, e.g. "2026-10-05".
 // Using local dates (not ISO week numbers) keeps Sunday- and Monday-start weeks simple.
 
+import { dateLocale, getLang } from '../i18n';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -61,12 +63,14 @@ export function daysBetween(a: Date, b: Date): number {
   return Math.round((db.getTime() - da.getTime()) / DAY_MS);
 }
 
-const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const shortDate = { format: (d: Date) => new Intl.DateTimeFormat(dateLocale(), { month: 'short', day: 'numeric' }).format(d) };
 
 export function weekLabel(weekId: string): string {
   const start = weekIdToDate(weekId);
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
+  // Chinese puts the year first ("2027年 12月28日 – 1月3日"); English after ("Dec 28 – Jan 3, 2027").
+  if (getLang() === 'zh') return `${end.getFullYear()}年 ${shortDate.format(start)} – ${shortDate.format(end)}`;
   return `${shortDate.format(start)} – ${shortDate.format(end)}, ${end.getFullYear()}`;
 }
 

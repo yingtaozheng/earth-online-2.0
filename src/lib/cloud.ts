@@ -8,6 +8,7 @@ import { deviceId, deviceLabel } from './device';
 import type { AiKind, AiUsage, HostedError } from './hostedAi';
 import type { Membership } from './membership';
 import type { PlayerProfile } from './player';
+import { t as tr } from '../i18n';
 
 const SESSION_KEY = 'earth-online/auth';
 /** The guest session (an anonymous account) for Earth Online AI, kept apart from sign-in and sync. */
@@ -61,8 +62,8 @@ export async function finishLinkSignIn(): Promise<string | null> {
   if (signInReturn(location.href)) history.replaceState(history.state, '', location.pathname + location.search);
   if (!error) return null;
   return /expired|invalid/i.test(error.message)
-    ? 'That sign-in link has expired or was already used. Ask for a new one below.'
-    : `Sign-in failed: ${error.message}`;
+    ? tr("That sign-in link has expired or was already used. Ask for a new one below.")
+    : tr("Sign-in failed: {0}", { 0: error.message });
 }
 
 /** Whether this device was signed in, without loading the library to find out. */

@@ -1,3 +1,4 @@
+import { t as tr, dateLocale } from '../i18n';
 // Memberships (supabase/migrations/20261231_memberships.sql): a tier per account, from license keys or the admin.
 // The database decides everything; this file only describes it to the player. Nothing is unlocked by a tier yet:
 // the hosted Game Master and its limits (roadmap phase 4) will read it.
@@ -58,35 +59,35 @@ export function formatCodeInput(raw: string): string {
 /** Whether a typed code has the right shape (the database checks it properly). */
 export const looksLikeCode = (raw: string) => CODE_RE.test(raw.toUpperCase().replace(/[^A-Z0-9]/g, ''));
 
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const time = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 
 export const formatDay = day;
 
 /** "until 30 Jan 2027" or "permanent". */
-export const endsText = (m: Membership) => (m.endsAt ? `until ${day(m.endsAt)}` : 'permanent');
+export const endsText = (m: Membership) => (m.endsAt ? tr('until {0}', { 0: day(m.endsAt) }) : tr('permanent'));
 
 export type RedeemError = 'email' | 'locked' | 'invalid' | 'used' | 'expired' | 'revoked' | 'already';
 
 export function redeemErrorText(error: RedeemError | string, retryAt?: string): string {
   switch (error) {
     case 'email':
-      return 'Confirm your email first: sign in with the link or code we emailed you.';
+      return tr("Confirm your email first: sign in with the link or code we emailed you.");
     case 'locked':
-      return `Too many wrong codes. Try again after ${retryAt ? time(retryAt) : '15 minutes'}.`;
+      return tr("Too many wrong codes. Try again after {0}.", { 0: retryAt ? time(retryAt) : '15 minutes' });
     case 'invalid':
-      return "That code doesn't exist. Check it for typos.";
+      return tr("That code doesn't exist. Check it for typos.");
     case 'used':
-      return 'That code has already been used.';
+      return tr("That code has already been used.");
     case 'expired':
-      return 'That code has expired.';
+      return tr("That code has expired.");
     case 'revoked':
-      return 'That code has been withdrawn.';
+      return tr("That code has been withdrawn.");
     case 'already':
-      return 'You already redeemed this code.';
+      return tr("You already redeemed this code.");
     default:
-      return `Could not redeem the code: ${error}`;
+      return tr("Could not redeem the code: {0}", { 0: error });
   }
 }
 
-export const removeWaitText = (retryAt: string) => `You can remove a counted device again on ${day(retryAt)}.`;
+export const removeWaitText = (retryAt: string) => tr("You can remove a counted device again on {0}.", { 0: day(retryAt) });

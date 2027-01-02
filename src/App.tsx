@@ -13,6 +13,7 @@ import { RulesPage } from './pages/RulesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { useGame } from './state/store';
 import { APP_STAGE, VERSION_LABEL } from './data/app';
+import { detectLang, setLang, t as tr } from './i18n';
 
 const TABS = [
   { id: 'character', label: 'Character', icon: '⚔️' },
@@ -38,6 +39,8 @@ const tabFromHash = (): Tab => {
 
 export function App() {
   const { state } = useGame();
+  // The language is set before anything below renders; a change re-renders the whole tree (no memoised parts).
+  setLang(state.settings.language ?? detectLang());
   const [tab, setTab] = useState<Tab>(tabFromHash);
 
   useEffect(() => {
@@ -162,28 +165,28 @@ function Shell({
           <div className="brand">
             <img src="./icon.svg" alt="" />
             <div>
-              EARTH ONLINE 2.0
+              {tr("EARTH ONLINE 2.0")}
               {APP_STAGE && (
                 <span className="stage-tag" title={VERSION_LABEL}>
                   {APP_STAGE}
                 </span>
               )}
-              <small>Level up your real life</small>
+              <small>{tr("Level up your real life")}</small>
             </div>
           </div>
           <GameClock />
-          <button className="btn quit-btn" onClick={onQuit} title="Quit Earth Online">
-            <span aria-hidden>⏻</span> Quit
+          <button className="btn quit-btn" onClick={onQuit} title={tr("Quit Earth Online")}>
+            <span aria-hidden>⏻</span>{tr(" Quit")}
           </button>
         </header>
 
-        <nav className="nav" aria-label="Main">
+        <nav className="nav" aria-label={tr("Main")}>
           {TABS.map((t) => (
             <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
               <span className="icon" aria-hidden>
                 {t.icon}
               </span>{' '}
-              {t.label}
+              {tr(t.label)}
             </button>
           ))}
         </nav>

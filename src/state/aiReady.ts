@@ -8,6 +8,7 @@ import type { AiSettings } from '../types';
 import { GUEST, useAiUsage } from './aiUsage';
 import { useOwnKeyLimit } from './ownKey';
 import { useSync } from './sync';
+import { t as tr } from '../i18n';
 
 export interface AiReady {
   ready: boolean;
@@ -26,7 +27,7 @@ const KIND_WORDS: Record<OwnKeyKind, [string, string]> = {
   checkin: ['check-in', 'check-ins'],
   quests: ['quest suggestion', 'quest suggestions'],
 };
-const words = (kind: OwnKeyKind, n: number) => KIND_WORDS[kind][n === 1 ? 0 : 1];
+const words = (kind: OwnKeyKind, n: number) => tr(KIND_WORDS[kind][n === 1 ? 0 : 1]);
 
 /** The guest tier's default note length (20270101_hosted_ai_guests.sql), shown before the server has answered. */
 const GUEST_CHARS = 3000;
@@ -41,22 +42,22 @@ export function useAiReady(settings: AiSettings, kind: OwnKeyKind): AiReady {
     // Signed-out players use it as guests; the guest allowance's length limit applies until the first reply says so.
     return { ready: true, hint: '', link: '', maxChars: usage?.chars ?? (user ? null : GUEST_CHARS), ownKeyNote: null };
   }
-  if (!key) return { ready: false, hint: `${provider.name} isn't connected yet.`, link: 'Connect it in Settings', maxChars: null, ownKeyNote: null };
+  if (!key) return { ready: false, hint: tr("{0} isn't connected yet.", { 0: provider.name }), link: tr("Connect it in Settings"), maxChars: null, ownKeyNote: null };
   const s = own.status;
   if (!s) return { ready: true, hint: '', link: '', maxChars: null, ownKeyNote: null };
-  const tier = TIER_NAMES[own.tier];
+  const tier = tr(TIER_NAMES[own.tier]);
   if (s.left === 0) {
     const when = s.nextFree ? ` Another frees up on ${formatReset(s.nextFree.toISOString())}.` : '';
     return {
       ready: false,
-      hint: `You've used all ${s.limit} ${words(kind, s.limit)} with your own key in the last 7 days on ${tier}.${when} Pro has no limit with your own key.`,
-      link: 'See the tiers',
+      hint: tr("You've used all {0} {1} with your own key in the last 7 days on {2}.{3} Pro has no limit with your own key.", { 0: s.limit, 1: words(kind, s.limit), 2: tier, 3: when }),
+      link: tr("See the tiers"),
       linkTo: 'tiers',
       maxChars: null,
       ownKeyNote: null,
     };
   }
-  return { ready: true, hint: '', link: '', maxChars: null, ownKeyNote: `Your own key on ${tier}: ${s.left} of ${s.limit} ${words(kind, s.limit)} left in the last 7 days.` };
+  return { ready: true, hint: '', link: '', maxChars: null, ownKeyNote: tr("Your own key on {0}: {1} of {2} {3} left in the last 7 days.", { 0: tier, 1: s.left, 2: s.limit, 3: words(kind, s.limit) }) };
 }
 
 /** Opens Settings and, for the tier link, scrolls to the tier table once it is on screen. */

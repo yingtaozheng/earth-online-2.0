@@ -3,13 +3,15 @@ import { GUEST_EARTH, TIER_RULES, ownKeyTier } from '../data/tiers';
 import { PASS_TITLES, TIERS, TIER_NAMES, type Tier } from '../lib/membership';
 import { useMembership } from '../state/membership';
 import { useSync } from '../state/sync';
+import { t as tr } from '../i18n';
 
 const EMBLEMS: Record<Tier, string> = { free: '🌱', beta: '🧪', pro: '⭐', developer: '🌍' };
 
 const TAB_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta', pro: 'Pro', developer: 'Developer' };
 
+// Whole phrases as keys ("check-ins a week"), so each reads naturally in Chinese.
 const weekly = (n: number | null, one: string, many: string) =>
-  n === null ? { value: 'No limit', label: `${many} a week` } : { value: String(n), label: `${n === 1 ? one : many} a week` };
+  n === null ? { value: tr('No limit'), label: tr(`${many} a week`) } : { value: String(n), label: tr(`${n === 1 ? one : many} a week`) };
 
 /** The pass for one tier: a coloured band, a perforation, and the numbers that differ between tiers. */
 function Pass({ tier, mine }: { tier: Tier; mine: boolean }) {
@@ -23,14 +25,14 @@ function Pass({ tier, mine }: { tier: Tier; mine: boolean }) {
           {EMBLEMS[tier]}
         </span>
         <span className="pass-title">
-          <strong id={`pass-${tier}`}>{TIER_NAMES[tier]}</strong>
-          <span>{PASS_TITLES[tier] ?? 'Starter pass'}</span>
+          <strong id={`pass-${tier}`}>{tr(TIER_NAMES[tier])}</strong>
+          <span>{(PASS_TITLES[tier] && tr(PASS_TITLES[tier]!)) ?? tr("Starter pass")}</span>
         </span>
-        {mine && <span className="pass-yours">Your pass</span>}
+        {mine && <span className="pass-yours">{tr("Your pass")}</span>}
       </header>
       <div className="pass-stub">
-        <p className="pass-how">How to get it: {r.howToGet.toLowerCase()}</p>
-        <h3>Earth Online AI</h3>
+        <p className="pass-how">{tr('How to get it: {0}', { 0: tr(r.howToGet).toLowerCase() })}</p>
+        <h3>{tr("Earth Online AI")}</h3>
         <dl>
           {earth.map((x) => (
             <div key={x.label}>
@@ -40,9 +42,9 @@ function Pass({ tier, mine }: { tier: Tier; mine: boolean }) {
           ))}
         </dl>
         <p className="pass-model">
-          Notes up to {r.earth.chars.toLocaleString()} characters, {r.earth.model === 'Any' ? 'any model' : r.earth.model}
+          {tr('Notes up to {0} characters, {1}', { 0: r.earth.chars.toLocaleString(), 1: r.earth.model === 'Any' ? tr('any model') : r.earth.model })}
         </p>
-        <h3>Your own API key</h3>
+        <h3>{tr("Your own API key")}</h3>
         <dl>
           {own.map((x) => (
             <div key={x.label}>
@@ -66,13 +68,14 @@ export function TierTable() {
 
   return (
     <section className="card stack tiers" id="tiers" data-tier-table>
-      <h2 style={{ margin: 0 }}>📋 Tiers</h2>
+      <h2 style={{ margin: 0 }}>{tr("📋 Tiers")}</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        What each pass gets you. You're on <strong>{TIER_NAMES[mine]}</strong>
-        {user ? '' : ' (not signed in)'}.
+        {tr("What each pass gets you. You're on ")}<strong>{tr(TIER_NAMES[mine])}</strong>
+        {user ? '' : tr(' (not signed in)')}
+        {tr('.')}
       </p>
       <div className="tiers-stage">
-        <div className="tier-tabs" role="tablist" aria-label="Tiers">
+        <div className="tier-tabs" role="tablist" aria-label={tr("Tiers")}>
           {TIERS.map((t) => (
             <button
               key={t}
@@ -85,7 +88,7 @@ export function TierTable() {
               onClick={() => setShown(t)}
             >
               <span aria-hidden="true">{EMBLEMS[t]}</span>
-              <span>{TAB_NAMES[t]}</span>
+              <span>{tr(TAB_NAMES[t])}</span>
             </button>
           ))}
         </div>
@@ -96,10 +99,8 @@ export function TierTable() {
         </div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        A week here means the last 7 days. Scoring a week yourself is unlimited on every pass. Not signed in, Earth Online AI works as a guest (
-        {GUEST_EARTH.checkin} check-in and {GUEST_EARTH.quests} quest suggestion per 7 days) and your own key counts as
-        Free. Earth Online AI allowances can change; your current one is shown in the Game Master section above. Own-key
-        requests go straight to your AI company and are counted on this device.
+        {tr("A week here means the last 7 days. Scoring a week yourself is unlimited on every pass. Not signed in, Earth Online AI works as a guest (")}
+        {GUEST_EARTH.checkin}{tr(" check-in and ")}{GUEST_EARTH.quests}{tr(" quest suggestion per 7 days) and your own key counts as Free. Earth Online AI allowances can change; your current one is shown in the Game Master section above. Own-key requests go straight to your AI company and are counted on this device.")}
       </p>
     </section>
   );

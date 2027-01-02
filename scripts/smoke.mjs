@@ -820,6 +820,34 @@ async function aiServices(browser, url) {
   await page.context().close();
 }
 
+async function chinese(browser, url) {
+  begin('Chinese: switching the language translates the game and marks the page zh-CN');
+  const page = await newPage(browser, { save: seededSave('classic'), viewport: { width: 390, height: 844 } });
+  await page.goto(url);
+  await enterGame(page);
+  await tab(page, 'Settings');
+  await page.locator('[data-language-picker]').selectOption('zh');
+  await page.waitForTimeout(200);
+  check((await page.evaluate(() => document.documentElement.lang)) === 'zh-CN', 'the page is not marked zh-CN');
+  const nav = await page.locator('nav').first().textContent();
+  for (const word of ['角色', '打卡', '任务', '历史', '规则', '设置']) check(nav.includes(word), `the navigation has no ${word}`);
+  check(JSON.parse(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).settings.language === 'zh', 'the language was not saved');
+  for (const [name, label] of [['character', '角色'], ['checkin', '打卡'], ['quests', '任务'], ['history', '历史'], ['rules', '规则'], ['settings', '设置']]) {
+    await page.locator('nav button', { hasText: label }).first().click();
+    await page.waitForTimeout(250);
+    await noSideScroll(page, `Chinese ${name}`);
+    await shot(page, `zh-${name}`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator('nav button', { hasText: '角色' }).first().click();
+  await shot(page, 'zh-character-wide');
+  await page.reload();
+  await page.locator('[data-action=continue]').waitFor({ timeout: 8000 }).catch(() => {});
+  check((await page.locator('[data-screen=start]').textContent())?.includes('继续'), 'the start screen is not in Chinese after a reload');
+  await shot(page, 'zh-start');
+  await page.context().close();
+}
+
 async function adminConsole(browser, url) {
   const adminUrl = new URL('admin/', url).href;
   const signIn = async (page) => {
@@ -1277,6 +1305,7 @@ try {
   await tutorialOnPhone(browser, url);
   await legalPages(browser, url);
   await aiServices(browser, url);
+  await chinese(browser, url);
   await withCloudBuild(async (cloudUrl) => {
     await guestAi(browser, cloudUrl);
     await cloudSync(browser, cloudUrl);

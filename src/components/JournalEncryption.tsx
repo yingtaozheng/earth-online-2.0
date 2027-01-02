@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { decodeCode, newRecoveryCode, storedCode } from '../lib/journalCrypto';
 import { useSync } from '../state/sync';
+import { t as tr } from '../i18n';
 
 const sameCode = (a: string, b: string) => {
   const x = decodeCode(a);
@@ -31,10 +32,10 @@ function CodeBox({ code }: { code: string }) {
           className="btn small"
           onClick={() => navigator.clipboard?.writeText(code).then(() => setCopied(true), () => setCopied(false))}
         >
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? tr("Copied") : tr("Copy")}
         </button>
         <button type="button" className="btn small" onClick={() => download(code)}>
-          Download as a file
+          {tr("Download as a file")}
         </button>
       </div>
     </div>
@@ -63,20 +64,18 @@ export function JournalEncryption() {
           const ok = await unlock(typed);
           setBusy(false);
           if (ok) setTyped('');
-          else setProblem('That is not the recovery code for this account. Check it and try again.');
+          else setProblem(tr("That is not the recovery code for this account. Check it and try again."));
         }}
       >
-        <strong>🔒 Enter your recovery code to sync this device</strong>
+        <strong>{tr("🔒 Enter your recovery code to sync this device")}</strong>
         <span className="small">
-          Your journals are encrypted, and this device doesn't have the code yet. Until you enter it, this device keeps
-          playing on its own and uploads nothing. You saved the code when you turned encryption on; another device of
-          yours can show it under Settings → Sync.
+          {tr("Your journals are encrypted, and this device doesn't have the code yet. Until you enter it, this device keeps playing on its own and uploads nothing. You saved the code when you turned encryption on; another device of yours can show it under Settings → Sync.")}
         </span>
         <div className="row">
           <input
             className="mono"
-            aria-label="Recovery code"
-            placeholder="Recovery code"
+            aria-label={tr("Recovery code")}
+            placeholder={tr("Recovery code")}
             autoComplete="off"
             spellCheck={false}
             value={typed}
@@ -84,7 +83,7 @@ export function JournalEncryption() {
             style={{ flex: 1, minWidth: 220 }}
           />
           <button className="btn primary" disabled={busy || !decodeCode(typed)}>
-            Unlock
+            {tr("Unlock")}
           </button>
         </div>
         {problem && <span className="small" role="alert">{problem}</span>}
@@ -96,28 +95,26 @@ export function JournalEncryption() {
     const stored = journal.hasKey ? storedCode() : null;
     return (
       <div className="stack journal-lock" data-journal="on">
-        <strong>🔒 Your journals are encrypted</strong>
+        <strong>{tr("🔒 Your journals are encrypted")}</strong>
         <span className="small muted">
-          What you write each week and the Game Master's notes are encrypted on this device before they upload, so
-          nobody else can read them, including whoever runs Earth Online. Stats, tasks and rules stay readable so sync
-          works. Backups you export are not encrypted.
+          {tr("What you write each week and the Game Master's notes are encrypted on this device before they upload, so nobody else can read them, including whoever runs Earth Online. Stats, tasks and rules stay readable so sync works. Backups you export are not encrypted.")}
         </span>
         {reveal && stored && <CodeBox code={stored.code} />}
         <div className="row">
           {stored && (
             <button type="button" className="btn small" onClick={() => setReveal((r) => !r)}>
-              {reveal ? 'Hide recovery code' : 'Show recovery code'}
+              {reveal ? tr("Hide recovery code") : tr("Show recovery code")}
             </button>
           )}
           <button
             type="button"
             className="btn small"
             onClick={() =>
-              confirm('Stop encrypting? Your journals will upload readable again, and this device forgets the recovery code.') &&
+              confirm(tr("Stop encrypting? Your journals will upload readable again, and this device forgets the recovery code.")) &&
               stopEncrypting()
             }
           >
-            Stop encrypting
+            {tr("Stop encrypting")}
           </button>
         </div>
       </div>
@@ -127,10 +124,9 @@ export function JournalEncryption() {
   if (step === 'idle') {
     return (
       <div className="stack journal-lock" data-journal="off">
-        <strong>🔓 Journal encryption is off</strong>
+        <strong>{tr("🔓 Journal encryption is off")}</strong>
         <span className="small muted">
-          Turn it on and what you write each week is encrypted on your devices before it uploads. Only your devices can
-          read it, with a recovery code that you keep.
+          {tr("Turn it on and what you write each week is encrypted on your devices before it uploads. Only your devices can read it, with a recovery code that you keep.")}
         </span>
         <div className="row">
           <button
@@ -143,7 +139,7 @@ export function JournalEncryption() {
               setStep('show');
             }}
           >
-            Encrypt my journals
+            {tr("Encrypt my journals")}
           </button>
         </div>
       </div>
@@ -153,19 +149,17 @@ export function JournalEncryption() {
   if (step === 'show') {
     return (
       <div className="notice stack" data-journal="setup">
-        <strong>Step 1 of 2: save your recovery code</strong>
+        <strong>{tr("Step 1 of 2: save your recovery code")}</strong>
         <span className="small">
-          You'll need this code to read your journals on another device. Keep it somewhere safe, such as a password
-          manager. If you lose it and all your devices, your journals in the cloud can't be read by anyone, us included;
-          your stats are not affected.
+          {tr("You'll need this code to read your journals on another device. Keep it somewhere safe, such as a password manager. If you lose it and all your devices, your journals in the cloud can't be read by anyone, us included; your stats are not affected.")}
         </span>
         <CodeBox code={code} />
         <div className="row">
           <button type="button" className="btn primary" onClick={() => setStep('confirm')}>
-            I've saved it
+            {tr("I've saved it")}
           </button>
           <button type="button" className="btn" onClick={() => setStep('idle')}>
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       </div>
@@ -178,20 +172,20 @@ export function JournalEncryption() {
       data-journal="confirm"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!sameCode(typed, code)) return setProblem("That doesn't match the code. Check it and try again.");
+        if (!sameCode(typed, code)) return setProblem(tr("That doesn't match the code. Check it and try again."));
         setBusy(true);
         await encryptJournals(code);
         setBusy(false);
         setStep('idle');
       }}
     >
-      <strong>Step 2 of 2: type the code to confirm</strong>
-      <span className="small">This makes sure you saved it correctly. Paste it or type it; dashes and case don't matter.</span>
+      <strong>{tr("Step 2 of 2: type the code to confirm")}</strong>
+      <span className="small">{tr("This makes sure you saved it correctly. Paste it or type it; dashes and case don't matter.")}</span>
       <div className="row">
         <input
           className="mono"
-          aria-label="Confirm recovery code"
-          placeholder="Recovery code"
+          aria-label={tr("Confirm recovery code")}
+          placeholder={tr("Recovery code")}
           autoComplete="off"
           spellCheck={false}
           value={typed}
@@ -202,10 +196,10 @@ export function JournalEncryption() {
           style={{ flex: 1, minWidth: 220 }}
         />
         <button className="btn primary" disabled={busy}>
-          Turn on encryption
+          {tr("Turn on encryption")}
         </button>
         <button type="button" className="btn" onClick={() => setStep('show')}>
-          Back
+          {tr("Back")}
         </button>
       </div>
       {problem && <span className="small" role="alert">{problem}</span>}

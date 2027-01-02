@@ -44,6 +44,10 @@ npm run save       # commit everything and push (same script the auto-commit hoo
 screenshot of every screen, or `SMOKE_HEADED=1` to watch it run. `.github/workflows/nightly.yml` runs
 `npm run nightly` every night and uploads the screenshots.
 
+## Languages
+
+The game is in English and Simplified Chinese (`src/i18n/`). It follows the browser until the player picks a language in Settings; the choice syncs.
+
 ## Connecting an AI
 
 The Game Master can be **ChatGPT** (the default), **Gemini** or **Claude**. In **Settings → Game Master AI**, pick one,

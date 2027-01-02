@@ -1,3 +1,4 @@
+import { getLang, t } from '../i18n';
 import { RANKS, STATS } from '../data/defaults';
 import type {
   Achievement,
@@ -98,14 +99,14 @@ export function levelInfo(xp: number) {
 export function rankTitle(level: number): string {
   let title: string = RANKS[0].title;
   for (const rank of RANKS) if (level >= rank.level) title = rank.title;
-  return title;
+  return t(title);
 }
 
 export function classTitle(stats: StatValues): string {
   const max = Math.max(...STAT_IDS.map((id) => stats[id]));
   const top = STAT_IDS.filter((id) => stats[id] === max);
-  if (top.length > 2) return 'Adventurer';
-  return top.map((id) => STATS[id].classTitle).join('-');
+  if (top.length > 2) return t('Adventurer');
+  return top.map((id) => STATS[id].classTitle).join(getLang() === 'zh' ? '' : '-');
 }
 
 // ---------- check-in streaks ----------

@@ -10,6 +10,7 @@ import { addWeeks, toWeekId, weekLabel } from '../lib/week';
 import { useGame } from '../state/store';
 import type { Answer, CheckIn, FollowUpQuestion, StatChange, StatDeltas } from '../types';
 import type { Tab } from '../App';
+import { t as tr, dateLocale } from '../i18n';
 
 const DRAFT_KEY = 'earth-online/draft';
 
@@ -103,7 +104,7 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
       setAnswers({});
       setStep('review');
     } catch (e) {
-      setError(e instanceof AiError ? e.message : `Something went wrong: ${String(e)}`);
+      setError(e instanceof AiError ? e.message : tr("Something went wrong: {0}", { 0: String(e) }));
     } finally {
       setLoading(false);
     }
@@ -143,15 +144,15 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
   if (step === 'done' && applied) {
     return (
       <div className="card stack">
-        <h2>Week recorded! 🎉</h2>
-        <p>Your character has been updated for {weekLabel(weekId)}.</p>
+        <h2>{tr("Week recorded! 🎉")}</h2>
+        <p>{tr("Your character has been updated for ")}{weekLabel(weekId)}.</p>
         <DeltaChips deltas={applied} />
         <div className="row">
           <button className="btn primary" onClick={() => go('character')}>
-            View character
+            {tr("View character")}
           </button>
           <button className="btn" onClick={() => go('quests')}>
-            Get new quests
+            {tr("Get new quests")}
           </button>
         </div>
       </div>
@@ -163,9 +164,9 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
     return (
       <div className="stack">
         <div className="spread">
-          <h2 style={{ margin: 0 }}>Review — {weekLabel(weekId)}</h2>
+          <h2 style={{ margin: 0 }}>{tr("Review — ")}{weekLabel(weekId)}</h2>
           <button className="btn ghost" onClick={() => setStep('write')}>
-            ← Back
+            {tr("← Back")}
           </button>
         </div>
 
@@ -175,26 +176,26 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
               🧙
             </div>
             <div className="bubble">
-              <strong>Game Master</strong>
-              <p style={{ margin: '4px 0 0' }}>{draft.summary || 'I have reviewed your week.'}</p>
+              <strong>{tr("Game Master")}</strong>
+              <p style={{ margin: '4px 0 0' }}>{draft.summary || tr("I have reviewed your week.")}</p>
             </div>
           </div>
         )}
 
         {draft.mode === 'ai' ? (
           <div className="card">
-            <h3>Stat changes found</h3>
-            {draft.changes.length === 0 && <p className="muted">No rule was clearly triggered.</p>}
+            <h3>{tr("Stat changes found")}</h3>
+            {draft.changes.length === 0 && <p className="muted">{tr("No rule was clearly triggered.")}</p>}
             {draft.changes.map((c, i) => (
               <div className="change-row" key={i}>
                 <StatChip id={c.statId} />
                 <span className="small">{c.reason}</span>
                 <div className="stepper">
-                  <button className="btn" onClick={() => updateChange(i, c.delta - 1)} aria-label="Decrease">
+                  <button className="btn" onClick={() => updateChange(i, c.delta - 1)} aria-label={tr("Decrease")}>
                     −
                   </button>
                   <output className={c.delta > 0 ? 'good' : 'bad'}>{c.delta > 0 ? `+${c.delta}` : c.delta}</output>
-                  <button className="btn" onClick={() => updateChange(i, c.delta + 1)} aria-label="Increase">
+                  <button className="btn" onClick={() => updateChange(i, c.delta + 1)} aria-label={tr("Increase")}>
                     +
                   </button>
                 </div>
@@ -203,8 +204,8 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
           </div>
         ) : (
           <div className="card">
-            <h3>Score your week</h3>
-            <p className="small muted">Count how many times each rule happened this week.</p>
+            <h3>{tr("Score your week")}</h3>
+            <p className="small muted">{tr("Count how many times each rule happened this week.")}</p>
             {STAT_LIST.map((s) => (
               <details key={s.id} open>
                 <summary>
@@ -222,14 +223,14 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
                           {r.kind === 'gain' ? '+' : '−'}
                           {r.points}
                         </span>
-                        <span className="small">{r.condition}</span>
+                        <span className="small">{tr(r.condition)}</span>
                         {r.perOccurrence ? (
                           <div className="stepper">
-                            <button className="btn" onClick={() => set(n - 1)} aria-label="Fewer">
+                            <button className="btn" onClick={() => set(n - 1)} aria-label={tr("Fewer")}>
                               −
                             </button>
                             <output>{n}</output>
-                            <button className="btn" onClick={() => set(n + 1)} aria-label="More">
+                            <button className="btn" onClick={() => set(n + 1)} aria-label={tr("More")}>
                               +
                             </button>
                           </div>
@@ -246,7 +247,7 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
 
         {draft.questions.length > 0 && (
           <div className="card">
-            <h3>A few questions from the Game Master</h3>
+            <h3>{tr("A few questions from the Game Master")}</h3>
             {draft.questions.map((q) => (
               <div className="change-row" key={q.id}>
                 <StatChip id={q.statId} />
@@ -254,8 +255,8 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
                   {q.question}
                   <br />
                   <span className="small muted">
-                    Yes {q.yesDelta >= 0 ? '+' : ''}
-                    {q.yesDelta} · No {q.noDelta >= 0 ? '+' : ''}
+                    {tr("Yes ")}{q.yesDelta >= 0 ? '+' : ''}
+                    {q.yesDelta}{tr(" · No ")}{q.noDelta >= 0 ? '+' : ''}
                     {q.noDelta}
                   </span>
                 </span>
@@ -278,8 +279,8 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
 
         {openTasks.length > 0 && (
           <div className="card">
-            <h3>Tasks completed this week</h3>
-            {draft.mode === 'ai' && <p className="small muted">Pre-checked where the Game Master spotted them.</p>}
+            <h3>{tr("Tasks completed this week")}</h3>
+            {draft.mode === 'ai' && <p className="small muted">{tr("Pre-checked where the Game Master spotted them.")}</p>}
             <div className="stack" style={{ gap: 6 }}>
               {openTasks.map((t) => (
                 <label className="inline" key={t.id}>
@@ -294,7 +295,7 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
                       )
                     }
                   />
-                  <span style={{ color: 'var(--text)' }}>{t.title}</span>
+                  <span style={{ color: 'var(--text)' }}>{tr(t.title)}</span>
                   <StatChip id={t.statId} delta={t.points} />
                 </label>
               ))}
@@ -303,19 +304,19 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
         )}
 
         <div className="card stack" style={{ gap: 8 }}>
-          <h3 style={{ margin: 0 }}>Result</h3>
+          <h3 style={{ margin: 0 }}>{tr("Result")}</h3>
           <DeltaChips deltas={final} />
           {capped && (
-            <span className="small muted">Some changes were capped at ±{cap} per stat per week.</span>
+            <span className="small muted">{tr("Some changes were capped at ±")}{cap}{tr(" per stat per week.")}</span>
           )}
-          {existing && <div className="notice small">This replaces the check-in you already made for this week.</div>}
+          {existing && <div className="notice small">{tr("This replaces the check-in you already made for this week.")}</div>}
           <div className="row">
             <button className="btn primary" onClick={apply}>
-              Apply to character
+              {tr("Apply to character")}
             </button>
             {draft.mode === 'ai' && (
               <button className="btn" onClick={askGameMaster} disabled={loading}>
-                {loading ? 'Thinking…' : 'Ask again'}
+                {loading ? tr("Thinking…") : tr("Ask again")}
               </button>
             )}
           </div>
@@ -332,22 +333,22 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
           🧙
         </div>
         <div className="bubble">
-          <strong>Game Master</strong>
+          <strong>{tr("Game Master")}</strong>
           <p style={{ margin: '4px 0 0' }}>
-            Greetings, {state.settings.characterName}. Tell me what you did this week — I'll update your stats by the{' '}
+            {tr("Greetings, ")}{state.settings.characterName}{tr(". Tell me what you did this week — I'll update your stats by the")}{' '}
             <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => go('rules')}>
-              rule book
+              {tr("rule book")}
             </button>{' '}
-            and ask about anything you left out.
+            {tr("and ask about anything you left out.")}
           </p>
         </div>
       </div>
 
       <div className="card stack">
-        <div className="row" role="radiogroup" aria-label="Which week">
+        <div className="row" role="radiogroup" aria-label={tr("Which week")}>
           {[
-            { id: thisWeek, label: 'This week' },
-            { id: lastWeek, label: 'Last week' },
+            { id: thisWeek, label: tr("This week") },
+            { id: lastWeek, label: tr("Last week") },
           ].map((w) => (
             <button key={w.id} className="btn small" role="radio" aria-checked={weekId === w.id}
               style={weekId === w.id ? { background: 'var(--accent-bg)', borderColor: 'var(--accent)' } : undefined}
@@ -359,26 +360,25 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
         </div>
         {existing && (
           <div className="notice small">
-            You already checked in for this week ({new Date(existing.createdAt).toLocaleDateString()}). Doing it again will
-            replace that result.
+            {tr("You already checked in for this week (")}{new Date(existing.createdAt).toLocaleDateString(dateLocale())}{tr("). Doing it again will replace that result.")}
           </div>
         )}
         <label>
-          Your week
-          <textarea value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder={PLACEHOLDER} />
+          {tr("Your week")}
+          <textarea value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder={tr(PLACEHOLDER)} />
           {ai.maxChars !== null && (
             <span className={`small ${tooLong ? 'bad' : 'muted'}`} data-char-count>
-              {schedule.length.toLocaleString()} / {ai.maxChars.toLocaleString()} characters for Earth Online AI
-              {tooLong && ' (shorten it, or use your own API key)'}
+              {schedule.length.toLocaleString()} / {ai.maxChars.toLocaleString()}{tr(" characters for Earth Online AI")}
+              {tooLong && tr(" (shorten it, or use your own API key)")}
             </span>
           )}
         </label>
         <div className="row">
           <button className="btn primary" disabled={!ai.ready || tooLong || !schedule.trim() || loading} onClick={askGameMaster}>
-            {loading ? 'The Game Master is reading…' : 'Send to Game Master'}
+            {loading ? tr("The Game Master is reading…") : tr("Send to Game Master")}
           </button>
           <button className="btn" onClick={scoreManually}>
-            Score it myself
+            {tr("Score it myself")}
           </button>
         </div>
         {!ai.ready && (
@@ -387,7 +387,7 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
             <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => openAiLink(ai, go)}>
               {ai.link}
             </button>{' '}
-            — or score your week yourself with the rule checklist.
+            {tr("— or score your week yourself with the rule checklist.")}
           </p>
         )}
         {ai.ownKeyNote && (
@@ -399,8 +399,7 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
       </div>
 
       <p className="small muted">
-        Stats in play: {STAT_LIST.map((s) => `${s.icon} ${s.name}`).join(' · ')}. Each stat can move at most ±{cap} per
-        week. {STATS.soc.icon} Forgot to mention something? The Game Master will ask.
+        {tr("Stats in play: ")}{STAT_LIST.map((s) => `${s.icon} ${s.name}`).join(' · ')}{tr(". Each stat can move at most ±")}{cap}{tr(" per week. ")}{STATS.soc.icon}{tr(" Forgot to mention something? The Game Master will ask.")}
       </p>
     </div>
   );
