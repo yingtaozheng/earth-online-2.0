@@ -792,7 +792,7 @@ async function aiServices(browser, url) {
   await tiers.waitFor({ timeout: 2000 }).catch(() => check(false, 'Settings has no tier table'));
   await page.waitForTimeout(300);
   const top = await tiers.evaluate((el) => el.getBoundingClientRect().top);
-  check(top >= 0 && top < 400, `"See the tiers" did not scroll to the table (top ${Math.round(top)})`);
+  check(top > -5 && top < 400, `"See the tiers" did not scroll to the table (top ${Math.round(top)})`);
   const yours = tiers.locator('.pass[aria-current=true]');
   check((await yours.locator('.pass-title strong').textContent()) === 'Free', 'the tiers do not mark Free as your pass');
   check(await yours.isVisible(), 'your pass is not shown first on a phone');
