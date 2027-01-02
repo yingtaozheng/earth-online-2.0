@@ -1,5 +1,5 @@
 import { GUEST_EARTH, TIER_RULES, ownKeyTier } from '../data/tiers';
-import { TIERS, TIER_NAMES, type Tier } from '../lib/membership';
+import { PUBLIC_TIERS, TIER_NAMES, type Tier } from '../lib/membership';
 import { useMembership } from '../state/membership';
 import { useSync } from '../state/sync';
 
@@ -34,7 +34,7 @@ export function TierTable() {
           <thead>
             <tr>
               <td />
-              {TIERS.map((t) => (
+              {PUBLIC_TIERS.map((t) => (
                 <th key={t} scope="col" aria-current={t === mine ? 'true' : undefined} className={t === mine ? 'mine' : undefined}>
                   {TIER_NAMES[t]}
                 </th>
@@ -45,7 +45,7 @@ export function TierTable() {
             {ROWS.map((r) => (
               <tr key={r.label}>
                 <th scope="row">{r.label}</th>
-                {TIERS.map((t) => (
+                {PUBLIC_TIERS.map((t) => (
                   <td key={t} className={t === mine ? 'mine' : undefined}>
                     {r.cell(t)}
                   </td>
