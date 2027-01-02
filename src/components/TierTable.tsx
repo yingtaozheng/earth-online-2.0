@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { GUEST_EARTH, TIER_RULES, ownKeyTier } from '../data/tiers';
-import { PASS_TITLES, TIERS, TIER_NAMES, type Tier } from '../lib/membership';
+import { PASS_TITLES, PUBLIC_TIERS, TIER_NAMES, type Tier } from '../lib/membership';
 import { useMembership } from '../state/membership';
 import { useSync } from '../state/sync';
 import { t as tr } from '../i18n';
 
-const EMBLEMS: Record<Tier, string> = { free: '🌱', beta: '🧪', pro: '⭐', developer: '🌍' };
+const EMBLEMS: Record<Tier, string> = { free: '🌱', beta: '🧪', pro: '⭐', sponsor: '🌍', developer: '🛠️' };
 
-const TAB_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta', pro: 'Pro', developer: 'Sponsor' };
+const TAB_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta', pro: 'Pro', sponsor: 'Sponsor', developer: 'Developer' };
 
 // Whole phrases as keys ("check-ins a week"), so each reads naturally in Chinese.
 const weekly = (n: number | null, one: string, many: string) =>
@@ -64,7 +64,8 @@ export function TierTable() {
   const membership = useMembership(user?.id ?? null);
   const mine = ownKeyTier(membership);
   const [shown, setShown] = useState<Tier | null>(null);
-  const selected = shown ?? mine;
+  // A Developer (not a public tier, so it has no pass here) starts on the nearest one, Sponsor.
+  const selected: Tier = shown ?? ((PUBLIC_TIERS as readonly Tier[]).includes(mine) ? mine : 'sponsor');
 
   return (
     <section className="card stack tiers" id="tiers" data-tier-table>
@@ -76,7 +77,7 @@ export function TierTable() {
       </p>
       <div className="tiers-stage">
         <div className="tier-tabs" role="tablist" aria-label={tr("Tiers")}>
-          {TIERS.map((t) => (
+          {PUBLIC_TIERS.map((t) => (
             <button
               key={t}
               role="tab"
@@ -93,7 +94,7 @@ export function TierTable() {
           ))}
         </div>
         <div className="tier-passes" id="tier-passes" data-selected={selected}>
-          {TIERS.map((t) => (
+          {PUBLIC_TIERS.map((t) => (
             <Pass key={t} tier={t} mine={t === mine} />
           ))}
         </div>

@@ -21,7 +21,8 @@
 | Free | 默认 | 和现在一样 |
 | Beta Tester | 兑换码或你授权 | 身份卡显示 Beta Tester Pass |
 | Pro | 兑换码或你授权（以后也可以订阅） | 身份卡显示 Pro Pass |
-| Sponsor（数据库里仍叫 `developer`） | 你授权；玩家看到的获取方式是「联系 support@earthlog.online」 | 身份卡显示 Lifetime Earth Pass |
+| Sponsor | 你授权或发兑换码；玩家看到的获取方式是「联系我们：support@earthlog.online」 | 身份卡显示 Lifetime Earth Pass |
+| Developer | 只有你在后台授权；不出现在玩家的档位表里，只有拥有它的人在自己的设置页和身份卡上看得到 | 身份卡显示 Developer Pass |
 
 一个人有好几条有效权限时取最高的一档。第 4 阶段的托管 Game Master 上线后，档位才开始决定额度（ROADMAP §6.1）。
 
@@ -63,7 +64,7 @@
   - **警告邮件**：新警告每 10 分钟检查一次，从 no-reply@earthlog.online 发到 admin@earthlog.online，同一条警告每天（UTC）最多发一次。警告下面会写今天已经发了几封。要发邮件，Supabase 密钥里必须有 `RESEND_API_KEY`（在 Resend 新建一把只能发信的 key）；没有 key 时警告先攒着，加上 key 后下一轮就发出去；
   - 本月花费最多的玩家；
   - **改了这里的数字，请告诉我同步更新 `src/data/tiers.ts`**：玩家在设置 → Tiers 看到的表是按那个文件显示的，服务器按这里执行。
-  - **所有限额都能在这里改**（Guest、Free、Beta、Pro、Sponsor 各一列；后台和数据库里 Sponsor 仍写作 developer）：每档每 7 天几次 check-in 和任务推荐、每月几次规则解析、周记长度、请求间隔、同时请求数、月度成本上限、单次输出上限、用哪个模型、到成本上限后停用还是换便宜模型；模型 ID、价格、思考强度；全站每天的提醒线和停止线、每个 IP 每天次数、总开关。保存后下一个请求就生效。
+  - **所有限额都能在这里改**（Guest、Free、Beta、Pro、Sponsor、Developer 各一列；Sponsor 一开始复制 Developer 原来的数值，之后两列各改各的）：每档每 7 天几次 check-in 和任务推荐、每月几次规则解析、周记长度、请求间隔、同时请求数、月度成本上限、单次输出上限、用哪个模型、到成本上限后停用还是换便宜模型；模型 ID、价格、思考强度；全站每天的提醒线和停止线、每个 IP 每天次数、总开关。保存后下一个请求就生效。
 - **玩家自己的 API key**：Free（包括没登录的）每 7 天 2 次 check-in、1 次任务推荐；Beta 10 次、5 次；Pro 和 Sponsor 不限。这些请求不经过服务器，后台看不到，也不花你的钱；次数记在玩家设备上，规定写在 `src/data/tiers.ts`。
 - 玩家 → Manage → **Block hosted AI**：只停这个人的托管 AI，他自己的 key 照样能用。
 - 次数按**最近 7 天**滚动计算（不按每周开始日），规则解析和费用按自然月（UTC）计算。失败的请求不计次数。

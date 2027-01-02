@@ -3,8 +3,12 @@ import { t as tr, dateLocale } from '../i18n';
 // The database decides everything; this file only describes it to the player. Nothing is unlocked by a tier yet:
 // the hosted Game Master and its limits (roadmap phase 4) will read it.
 
-export const TIERS = ['free', 'beta', 'pro', 'developer'] as const;
+export const TIERS = ['free', 'beta', 'pro', 'sponsor', 'developer'] as const;
 export type Tier = (typeof TIERS)[number];
+
+/** The tiers offered to players (Settings → Tiers, terms). Developer is granted only by the admin, and only its holder
+ *  sees its name (owner's decision, 2027-01-02). */
+export const PUBLIC_TIERS = ['free', 'beta', 'pro', 'sponsor'] as const satisfies readonly Tier[];
 
 export interface MembershipDevice {
   id: number;
@@ -30,15 +34,15 @@ export interface Membership {
   devices: MembershipDevice[];
 }
 
-// The highest tier is stored as `developer` (database, entitlements, license keys) but shown as Sponsor (owner's choice).
-export const TIER_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta Tester', pro: 'Pro', developer: 'Sponsor' };
+export const TIER_NAMES: Record<Tier, string> = { free: 'Free', beta: 'Beta Tester', pro: 'Pro', sponsor: 'Sponsor', developer: 'Developer' };
 
 /** The line on the player card (roadmap §7). Free shows none. */
 export const PASS_TITLES: Record<Tier, string | null> = {
   free: null,
   beta: 'Beta Tester Pass',
   pro: 'Pro Pass',
-  developer: 'Lifetime Earth Pass',
+  sponsor: 'Lifetime Earth Pass',
+  developer: 'Developer Pass',
 };
 
 /** The tier that applies here: a paid tier waiting for a device place counts as Free on this device. */

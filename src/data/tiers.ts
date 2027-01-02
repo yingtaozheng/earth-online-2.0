@@ -39,8 +39,14 @@ export const TIER_RULES: Record<Tier, TierRules> = {
     earth: { checkin: 20, quests: 10, rules: 100, chars: 10000, model: 'GPT-6.1 Terra' },
     ownKey: { checkin: null, quests: null },
   },
-  developer: {
+  sponsor: {
     howToGet: 'Contact us: support@earthlog.online',
+    earth: { checkin: 50, quests: 25, rules: 200, chars: 20000, model: 'Any' },
+    ownKey: { checkin: null, quests: null },
+  },
+  // Not offered to players (not in PUBLIC_TIERS): the admin grants it. Starts with Sponsor's numbers.
+  developer: {
+    howToGet: 'Given by the team',
     earth: { checkin: 50, quests: 25, rules: 200, chars: 20000, model: 'Any' },
     ownKey: { checkin: null, quests: null },
   },

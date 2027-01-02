@@ -585,4 +585,7 @@ export const ZH: Record<string, string> = {
   "Start & goodbye screens": "开场和告别画面",
   "Task complete: {0}": "完成任务：{0}",
   "Synced: your character, history, tasks, rules and the text of your check-ins. They are stored in this app's online database. We don't read them, use them for anything else, or share them with anyone. AI keys never leave this device, so add them on each one.": "同步的内容：你的角色、历史、任务、规则和打卡文字，存在本应用的在线数据库里。我们不会看这些内容，不会拿去做别的用途，也不会提供给任何人。AI key 不会离开这台设备，所以每台设备要各自添加。",
+  "Developer": "开发者",
+  "Developer Pass": "开发者通行证",
+  "Given by the team": "由团队发放",
 };

@@ -14,7 +14,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'audit', label: 'Audit log' },
   { id: 'tools', label: 'Tools' },
 ];
-const PAID: api.PaidTier[] = ['beta', 'pro', 'developer'];
+const PAID: api.PaidTier[] = ['beta', 'pro', 'sponsor', 'developer'];
 const DURATIONS: { label: string; days: number | null }[] = [
   { label: '30 days', days: 30 },
   { label: '90 days', days: 90 },
@@ -486,7 +486,7 @@ const TIER_FIELDS: { key: keyof api.TierLimits; label: string; step?: number }[]
   { key: 'monthlyCost', label: 'Monthly cost cap ($)', step: 0.01 },
   { key: 'maxOutput', label: 'Output cap (tokens)' },
 ];
-const TIER_KEYS = ['guest', 'free', 'beta', 'pro', 'developer'] as const;
+const TIER_KEYS = ['guest', 'free', 'beta', 'pro', 'sponsor', 'developer'] as const;
 const AI_TIER_LABELS: Record<(typeof TIER_KEYS)[number], string> = { guest: 'Guest', ...TIER_NAMES };
 
 function AiTab() {

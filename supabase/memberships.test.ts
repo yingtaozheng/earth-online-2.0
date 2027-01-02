@@ -65,6 +65,9 @@ beforeAll(async () => {
   }
   // Running it twice must be harmless.
   await db.exec(sql('migrations/20261231_memberships.sql'));
+  // Later migrations change it; run after the repeat, as the live project did.
+  await db.exec(sql('migrations/20270102_sponsor_tier.sql'));
+  await db.exec(sql('migrations/20270102_sponsor_tier.sql'));
 }, 30_000);
 
 describe('memberships', () => {
@@ -182,6 +185,17 @@ describe('memberships', () => {
     const after = await call(ALICE, 'my_membership', [null, null]);
     expect(after).toMatchObject({ tier: 'pro', maxDevices: 2 });
     expect(Math.abs(Date.parse(after.endsAt) - Date.parse(extended))).toBeLessThan(1000);
+  });
+
+  it('ranks Sponsor above Pro and below Developer, and makes Sponsor codes', async () => {
+    const sponsor = await admin('admin_grant', [BOB, 'sponsor', null, 1, null]);
+    expect((await call(BOB, 'my_membership', [null, null])).tier).toBe('sponsor');
+    const dev = await admin('admin_grant', [BOB, 'developer', null, 1, null]);
+    expect((await call(BOB, 'my_membership', [null, null])).tier).toBe('developer');
+    await admin('admin_update_entitlement', [dev, null, null, false, 'revoked', null]);
+    await admin('admin_update_entitlement', [sponsor, null, null, false, 'revoked', null]);
+    const [code] = await makeCodes([1, 'sponsor', 30, 1, 1, null, null]);
+    expect(code).toMatch(/^EARTH-/);
   });
 
   it('lists players with their number, tier and note, and logs every admin action', async () => {
