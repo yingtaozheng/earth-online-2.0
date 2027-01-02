@@ -10,11 +10,11 @@ bumps the major number, a new feature the minor, a fix the patch.
 ### Added
 
 - 中文: the game is now in Chinese and English. It follows your browser until you pick a language in Settings → Game, and your choice syncs. The Game Master also writes in your language.
-- Journal encryption: in Settings → Sync you can have what you write each week encrypted on your devices before it syncs, so only your devices can read it. It uses a recovery code that you keep; a new device asks for it before it syncs.
 
 ### Changed
 
 - Settings → Tiers shows each tier as a pass, with a sky and Earth horizon behind them; on a phone, tabs show one pass at a time.
+- The privacy policy and Settings → Sync now say plainly that we don't read your check-ins, use them for anything else, or share them.
 
 ## [1.9.0] - 2027-01-02
 

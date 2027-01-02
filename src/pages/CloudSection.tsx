@@ -76,8 +76,7 @@ export function CloudSection() {
         </div>
       )}
       <span className="small muted">
-        {tr("Synced: your character, history, tasks, rules and the text of your check-ins. They are stored in this app's online database, where whoever runs the app could read them")}
-        {journal.on ? tr(", except your journals, which are encrypted") : tr(" unless you turn on journal encryption")}{tr(". AI keys never leave this device, so add them on each one.")}{' '}
+        {tr("Synced: your character, history, tasks, rules and the text of your check-ins. They are stored in this app's online database. We don't read them, use them for anything else, or share them with anyone. AI keys never leave this device, so add them on each one.")}{' '}
         <a href={LEGAL.privacy} target="_blank" rel="noopener">
           {tr("Privacy Policy")}
         </a>

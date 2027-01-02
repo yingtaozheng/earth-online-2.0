@@ -2,7 +2,7 @@
 
 **Level up your real life, one week at a time.**
 
-Earth Online is an RPG where the game world is your actual life. Your character has six attributes — Strength, Intelligence, Social, Vitality, Discipline and Creativity. Once a week you tell the **Game Master** (ChatGPT, Gemini or Claude) what you did, and it updates your character by the rules: two gym sessions → +2 Strength; no exercise all week → −1 Strength. If you forget to mention something, the Game Master asks you a yes/no question instead of guessing.
+Earth Online is an RPG where the game world is your actual life. Your character has six attributes — Strength, Intelligence, Social, Vitality, Discipline and Creativity. Once a week you tell the **Game Master** (Earth Online AI, or ChatGPT, Gemini or Claude with your own key) what you did, and it updates your character by the rules: two gym sessions → +2 Strength; no exercise all week → −1 Strength. If you forget to mention something, the Game Master asks you a yes/no question instead of guessing.
 
 It's an installable web app (PWA) that works on phone and desktop, keeps your data on your device, and runs offline. The AI is needed only for the automatic scoring.
 
@@ -50,8 +50,11 @@ The game is in English and Simplified Chinese (`src/i18n/`). It follows the brow
 
 ## Connecting an AI
 
-The Game Master can be **ChatGPT** (the default), **Gemini** or **Claude**. In **Settings → Game Master AI**, pick one,
-paste an API key and press **Connect**:
+By default the Game Master is **Earth Online AI**: hosted, no key needed, free within a weekly allowance that depends
+on your tier (players who haven't signed in use it as guests). See **Settings → Tiers** and `src/data/tiers.ts`.
+
+You can use your own **ChatGPT**, **Gemini** or **Claude** key instead. In **Settings → Game Master AI**, pick one,
+paste an API key and press **Connect** (on Free, own-key use is limited to 2 check-ins and 1 quest suggestion a week):
 
 | AI | Get a key | Default model |
 |---|---|---|
