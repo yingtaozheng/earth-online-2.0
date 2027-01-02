@@ -455,6 +455,9 @@ async function freshStart(browser, url) {
   await tutorial.waitFor({ timeout: 4000 }).catch(() => check(false, 'no tutorial for a new player'));
   await shot(page, 'tutorial-welcome');
   for (let i = 0; i < 4; i++) await tutorial.getByRole('button', { name: 'Next' }).click();
+  const gmStep = await tutorial.textContent();
+  check(gmStep.includes('Your Game Master') && gmStep.includes('no key or setup') && !gmStep.includes('No key?'), 'the tutorial does not say Earth Online AI is ready without a key');
+  await shot(page, 'tutorial-game-master');
   // With sync configured, the last step offers email sign-in.
   if ((await tutorial.getByRole('button', { name: 'Next' }).count()) > 0) {
     await tutorial.getByRole('button', { name: 'Next' }).click();

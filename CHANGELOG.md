@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Fixed
+
+- The first-run tutorial now says Earth Online AI scores your week with no key needed; your own API key is the alternative.
+
 ## [1.8.0] - 2027-01-02
 
 ### Added
