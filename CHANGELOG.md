@@ -7,6 +7,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+## [1.9.0] - 2027-01-02
+
 ### Added
 
 - Settings → Tiers lists what every tier gets, with your own tier marked.
@@ -131,7 +133,8 @@ First numbered release: the app as it has been running on `main`.
 - Installable offline PWA; data stays in the browser, with JSON backup export and import.
 - Deploys to GitHub Pages and, optionally, Hostinger.
 
-[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.6.0...v1.7.0
