@@ -87,7 +87,7 @@ export function SettingsPage({
       </section>
 
       <section className="card stack">
-        <h2>{tr("Start &amp; goodbye screens")}</h2>
+        <h2>{tr("Start & goodbye screens")}</h2>
         <div className="skin-list" role="radiogroup" aria-label={tr("Skin")}>
           {SKIN_IDS.map((id: SkinId) => (
             <button

@@ -132,8 +132,6 @@ export interface Settings {
   theme: 'auto' | 'light' | 'dark';
   skin: SkinId;
   startedAt: string;
-  /** Set while journal encryption is on: the id of the key journals are sealed with (lib/journalCrypto.ts). */
-  journalKeyId?: string;
   /** The game's language once the player picks one (synced); until then it follows the browser (i18n/index.ts). */
   language?: 'en' | 'zh';
 }

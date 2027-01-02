@@ -8,57 +8,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { cloudEnabled } from '../data/cloud';
 import * as cloud from '../lib/cloud';
 import type { CloudRow, CloudUser } from '../lib/cloud';
-import { deviceKey, forgetCode, hasSealed, keyFromCode, openSave, sealSave, storeCode, storedCode } from '../lib/journalCrypto';
 import { isUntouched, sameJson } from '../lib/merge';
 import { toCloud } from '../lib/save';
-import type { CloudSave } from '../types';
 import { useGame } from './store';
 import { t as tr } from '../i18n';
 
 const PUSH_DELAY_MS = 1200;
 const RETRY_MS = 60_000;
 
-/**
- * `choose`: this device and the account hold different characters, and the player must say what to do.
- * `locked`: the account encrypts journals and this device doesn't have the recovery code, so it neither reads nor
- * uploads until the code is entered.
- */
-export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'choose' | 'locked' | 'error';
-
-/** Thrown inside a sync when the account's journal key isn't on this device. */
-class Locked extends Error {
-  constructor(readonly keyId: string) {
-    super('locked');
-  }
-}
-
-/** The key id a merge ends with: the same three-way rule as mergeSaves uses for settings. */
-function pickKey(base?: string, local?: string, remote?: string) {
-  if (local === remote || remote === base) return local;
-  if (local === base) return remote;
-  return local ?? remote;
-}
-
-/** The account's journals as stored, opened with this device's key. */
-async function openRemote(data: CloudSave): Promise<CloudSave> {
-  const keyId = data.settings.journalKeyId;
-  if (!keyId) {
-    if (hasSealed(data)) throw new Locked('');
-    return data;
-  }
-  const key = await deviceKey(keyId);
-  if (!key) throw new Locked(keyId);
-  return openSave(data, key);
-}
-
-/** What leaves the device: journals sealed while encryption is on. */
-async function sealLocal(save: CloudSave): Promise<CloudSave> {
-  const keyId = save.settings.journalKeyId;
-  if (!keyId) return save;
-  const key = await deviceKey(keyId);
-  if (!key) throw new Locked(keyId);
-  return sealSave(save, key);
-}
+/** `choose`: this device and the account hold different characters, and the player must say what to do. */
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'choose' | 'error';
 export type FirstSyncChoice = 'merge' | 'cloud' | 'device';
 
 interface SyncContextValue {
@@ -69,14 +28,6 @@ interface SyncContextValue {
   signOut: () => Promise<void>;
   syncNow: () => void;
   choose: (choice: FirstSyncChoice) => void;
-  /** Journal encryption: whether it is on for the account, and whether this device holds the key. */
-  journal: { on: boolean; hasKey: boolean; lockedKeyId: string | null };
-  /** Turns encryption on with a recovery code the player has saved and typed back. */
-  encryptJournals: (code: string) => Promise<void>;
-  /** Turns it off: journals are uploaded readable again. */
-  stopEncrypting: () => void;
-  /** Enters the recovery code on a locked device. Resolves false if it isn't this account's code. */
-  unlock: (code: string) => Promise<boolean>;
 }
 
 const SyncContext = createContext<SyncContextValue | null>(null);
@@ -89,18 +40,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SyncStatus>('idle');
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState<CloudRow | null>(null);
-  const [lockedKeyId, setLockedKeyId] = useState<string | null>(null);
-  const [keyCheck, setKeyCheck] = useState(0);
-  const [hasKey, setHasKey] = useState(false);
-  const keyId = state.settings.journalKeyId;
-  useEffect(() => {
-    let live = true;
-    if (!keyId) setHasKey(false);
-    else deviceKey(keyId).then((k) => live && setHasKey(Boolean(k)));
-    return () => {
-      live = false;
-    };
-  }, [keyId, keyCheck]);
 
   const stateRef = useRef(state);
   useEffect(() => {
@@ -154,29 +93,18 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       const mine = turn.current;
       const stale = () => mine !== turn.current;
       setStatus('syncing');
-      /** The key id the cloud copy is sealed with after this sync (none: readable), and the one this save ends with. */
-      let cloudKeyId: string | undefined;
-      const startKeyId = stateRef.current.settings.journalKeyId;
-      let localKeyId = startKeyId;
       try {
         do {
           again.current = false;
-          const pulled = await cloud.pullSave(userId);
+          const row = await cloud.pullSave(userId);
           if (stale()) return;
-          // Sealed journals are opened here, so everything below (and the saved base) works on plain text.
-          const row = pulled && { ...pulled, data: await openRemote(pulled.data) };
-          if (stale()) return;
-          cloudKeyId = row?.data.settings.journalKeyId;
           const now = stateRef.current;
           const local = toCloud(now);
           const link = now.sync?.userId === userId ? now.sync : null;
 
           if (row && !link) {
             if (sameJson(local, row.data)) dispatch({ type: 'linkCloud', userId, version: row.version, base: row.data });
-            else if (isUntouched(local)) {
-              dispatch({ type: 'adoptCloud', userId, version: row.version, remote: row.data });
-              localKeyId = row.data.settings.journalKeyId;
-            }
+            else if (isUntouched(local)) dispatch({ type: 'adoptCloud', userId, version: row.version, remote: row.data });
             else {
               setConflict(row);
               setStatus('choose');
@@ -185,32 +113,17 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           } else if (row && link && row.version !== link.version) {
             // If this device has changes of its own, the merged save differs from the cloud and gets pushed next.
             dispatch({ type: 'mergeCloud', userId, version: row.version, remote: row.data });
-            localKeyId = pickKey(link.base.settings.journalKeyId, local.settings.journalKeyId, row.data.settings.journalKeyId);
           } else if (!row || !link || !sameJson(local, link.base)) {
-            const version = await cloud.pushSave(userId, await sealLocal(local), row?.version ?? null);
+            const version = await cloud.pushSave(userId, local, row?.version ?? null);
             if (stale()) return;
-            if (version !== null) cloudKeyId = local.settings.journalKeyId;
             if (version === null) again.current = true;
             else dispatch({ type: 'linkCloud', userId, version, base: local });
           }
         } while (again.current);
-        // Once the account no longer encrypts and the cloud copy is readable, no device needs the old code.
-        // (Not if the player turned encryption on while this sync ran: that key is needed.)
-        if (!cloudKeyId && !localKeyId && [startKeyId, localKeyId].includes(stateRef.current.settings.journalKeyId) && storedCode()) {
-          forgetCode();
-          setKeyCheck((n) => n + 1);
-        }
         setError('');
-        setLockedKeyId(null);
         setStatus('synced');
       } catch (e) {
         if (stale()) return;
-        if (e instanceof Locked) {
-          setLockedKeyId(e.keyId);
-          setError('');
-          setStatus('locked');
-          return;
-        }
         setError(navigator.onLine ? message(e) : tr("You are offline."));
         setStatus('error');
       } finally {
@@ -224,7 +137,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) signingOut.current = false;
   }, [userId]);
-  const waiting = status === 'choose' || status === 'locked';
+  const waiting = status === 'choose';
   const linked = state.sync?.userId === userId ? state.sync : undefined;
   const dirty = useMemo(() => Boolean(linked) && !sameJson(toCloud(state), linked!.base), [state, linked]);
 
@@ -283,28 +196,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       setUser(null);
     },
     syncNow: () => userId && sync(userId),
-    journal: { on: Boolean(keyId), hasKey, lockedKeyId: status === 'locked' ? lockedKeyId : null },
-    async encryptJournals(code) {
-      const key = await keyFromCode(code);
-      if (!key) throw new Error(tr("That is not a recovery code."));
-      storeCode(key.id, code);
-      setKeyCheck((n) => n + 1);
-      dispatch({ type: 'updateSettings', patch: { journalKeyId: key.id } });
-    },
-    stopEncrypting() {
-      // The code is forgotten after the next sync, which still has to open the cloud copy sealed with it.
-      dispatch({ type: 'updateSettings', patch: { journalKeyId: undefined } });
-    },
-    async unlock(code) {
-      const key = await keyFromCode(code);
-      if (!key || (lockedKeyId && key.id !== lockedKeyId)) return false;
-      storeCode(key.id, code);
-      setKeyCheck((n) => n + 1);
-      setLockedKeyId(null);
-      setStatus('idle');
-      if (userId) sync(userId);
-      return true;
-    },
     choose(choice) {
       if (!conflict || !userId) return;
       const { version, data } = conflict;

@@ -1184,98 +1184,6 @@ async function cloudSync(browser, url) {
   await phone.context().close();
 }
 
-async function journalEncryption(browser, url) {
-  const db = { row: null, writes: 0, profile: { player_no: 1, created_at: '2026-12-30T09:00:00Z' } };
-  const SECRET = 'Mon: gym after work';
-  const signIn = async (page) => {
-    await tab(page, 'Settings');
-    await page.getByLabel('Email', { exact: true }).fill('smoke@example.com');
-    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-    await page.getByLabel('Code', { exact: true }).fill('12345678');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  };
-  const synced = (page, what) => page.locator('[data-sync=synced]').waitFor({ timeout: 6000 }).catch(() => check(false, `${what}: never reached "Synced"`));
-  const cloudHas = async (test, message) => {
-    for (let i = 0; i < 40 && !(db.row && test(db.row.data)); i++) await new Promise((r) => setTimeout(r, 150));
-    check(Boolean(db.row && test(db.row.data)), message);
-  };
-  const comeBack = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-
-  begin('journal encryption: turning it on takes a saved and confirmed recovery code');
-  const laptop = await newPage(browser, { save: seededSave('classic'), viewport: { width: 1280, height: 800 }, db });
-  await laptop.goto(url);
-  await enterGame(laptop);
-  await signIn(laptop);
-  await synced(laptop, 'laptop');
-  await cloudHas((d) => JSON.stringify(d.checkins).includes(SECRET), 'the journal was not uploaded before encryption');
-  const panel = laptop.locator('[data-journal]');
-  check((await panel.getAttribute('data-journal')) === 'off', 'encryption should start off');
-  await laptop.getByRole('button', { name: 'Encrypt my journals' }).click();
-  const code = (await laptop.locator('[data-recovery-code]').textContent()).replace(/(.{4})(?=.)/g, '$1-');
-  check(/^([0-9A-Z]{4}-){7}[0-9A-Z]{4}$/.test(code), `the recovery code looks wrong: ${code}`);
-  await laptop.locator('[data-journal=setup]').scrollIntoViewIfNeeded();
-  await shot(laptop, 'journal-setup');
-  await laptop.getByRole('button', { name: "I've saved it" }).click();
-  await laptop.getByLabel('Confirm recovery code').fill('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA');
-  await laptop.getByRole('button', { name: 'Turn on encryption' }).click();
-  check(await laptop.getByText("That doesn't match the code").isVisible(), 'a wrong code is accepted at confirmation');
-  check(!db.row.data.settings.journalKeyId, 'encryption turned on before the code was confirmed');
-  await laptop.getByLabel('Confirm recovery code').fill(code.toLowerCase().replace(/-/g, ' '));
-  await laptop.getByRole('button', { name: 'Turn on encryption' }).click();
-  await laptop.locator('[data-journal=on]').waitFor({ timeout: 3000 }).catch(() => check(false, 'encryption did not turn on'));
-  await cloudHas(
-    (d) => Boolean(d.settings.journalKeyId) && d.checkins.length > 0 && d.checkins.every((c) => !c.schedule || c.schedule.startsWith('e1:')),
-    'the uploaded journal is not sealed',
-  );
-  check(!JSON.stringify(db.row.data).includes(SECRET), 'journal text reached the server readable');
-  check(db.row.data.checkins[0].applied && db.row.data.settings.characterName === 'Smoke Tester', 'stats and settings should stay readable');
-  check(JSON.stringify(await laptop.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).includes('gym after work'), 'the journal should stay readable on the device');
-  await laptop.locator('[data-journal=on]').scrollIntoViewIfNeeded();
-  await shot(laptop, 'journal-on');
-
-  begin('journal encryption: a new device waits for the recovery code and uploads nothing');
-  const phone = await newPage(browser, { viewport: { width: 390, height: 844 }, db });
-  await phone.goto(url);
-  await enterGame(phone);
-  await signIn(phone);
-  await phone.locator('[data-sync=locked]').waitFor({ timeout: 6000 }).catch(() => check(false, 'a device without the code did not lock'));
-  const before = db.writes;
-  await phone.locator('[data-journal=locked]').scrollIntoViewIfNeeded();
-  await shot(phone, 'journal-locked');
-  await noSideScroll(phone, 'locked sync');
-  await phone.getByLabel('Recovery code').fill('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA');
-  await phone.getByRole('button', { name: 'Unlock' }).click();
-  await phone.getByText('That is not the recovery code for this account').waitFor({ timeout: 3000 }).catch(() => check(false, 'a wrong code is not explained'));
-  check(db.writes === before, 'a locked device uploaded');
-  await phone.getByLabel('Recovery code').fill(code);
-  await phone.getByRole('button', { name: 'Unlock' }).click();
-  await synced(phone, 'phone after unlocking');
-  await tab(phone, 'History');
-  check(JSON.stringify(await phone.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).includes('gym after work'), 'the phone cannot read the journal after unlocking');
-
-  begin('journal encryption: devices settle, and stopping uploads journals readable again');
-  await comeBack(laptop);
-  await laptop.waitForTimeout(1500);
-  const writes = db.writes;
-  for (const page of [phone, laptop, phone]) {
-    await comeBack(page);
-    await page.waitForTimeout(1500);
-  }
-  check(db.writes === writes, `${db.writes - writes} uploads with nothing changed while encrypted`);
-  await tab(laptop, 'Settings');
-  await laptop.getByRole('button', { name: 'Stop encrypting' }).click();
-  await cloudHas((d) => !d.settings.journalKeyId && JSON.stringify(d.checkins).includes(SECRET), 'stopping did not upload readable journals');
-  await laptop.locator('[data-journal=off]').waitFor({ timeout: 3000 }).catch(() => check(false, 'the panel does not show encryption off'));
-  check(!(await laptop.evaluate(() => localStorage.getItem('earth-online/journal-key'))), 'the laptop kept the recovery code after stopping');
-  await tab(phone, 'Settings');
-  await comeBack(phone);
-  await synced(phone, 'phone after stopping');
-  for (let i = 0; i < 20 && (await phone.evaluate(() => localStorage.getItem('earth-online/journal-key'))); i++) await phone.waitForTimeout(150);
-  check(!(await phone.evaluate(() => localStorage.getItem('earth-online/journal-key'))), 'the phone kept the recovery code after encryption stopped');
-  await laptop.context().close();
-  await phone.context().close();
-}
-
 /** dist/ may have no sync project configured, so sync is tested on a separate build pointed at the mock. */
 async function withCloudBuild(run) {
   const outDir = mkdtempSync(join(tmpdir(), 'earth-smoke-'));
@@ -1309,7 +1217,6 @@ try {
   await withCloudBuild(async (cloudUrl) => {
     await guestAi(browser, cloudUrl);
     await cloudSync(browser, cloudUrl);
-    await journalEncryption(browser, cloudUrl);
     await adminConsole(browser, cloudUrl);
   });
 } catch (e) {

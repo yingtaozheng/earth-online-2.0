@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { JournalEncryption } from '../components/JournalEncryption';
 import { PlayerCardSection } from '../components/PlayerCard';
 import { LEGAL } from '../data/legal';
 import { sendCode } from '../lib/cloud';
@@ -11,12 +10,11 @@ const STATUS_TEXT: Record<SyncStatus, string> = {
   syncing: 'Syncing…',
   synced: '● Synced',
   choose: 'Needs your choice',
-  locked: '🔒 Needs your recovery code',
   error: 'Not synced',
 };
 
 export function CloudSection() {
-  const { user, status, error, signOut, syncNow, choose, journal } = useSync();
+  const { user, status, error, signOut, syncNow, choose } = useSync();
   return (
     <section className="card stack">
       <div className="spread">
@@ -28,8 +26,6 @@ export function CloudSection() {
       {!user && <SignIn />}
       {user && (
         <>
-          {/* On a device without the code, asking for it comes first. */}
-          {status === 'locked' && <JournalEncryption />}
           <PlayerCardSection userId={user.id} />
           <span className="small muted">
             {tr("Signed in as ")}<strong>{user.email}</strong>{tr(". Changes upload by themselves; other devices pick them up when you open the game there.")}
@@ -60,14 +56,13 @@ export function CloudSection() {
             </div>
           )}
           <div className="row">
-            <button className="btn small" disabled={status === 'syncing' || status === 'choose' || status === 'locked'} onClick={syncNow}>
+            <button className="btn small" disabled={status === 'syncing' || status === 'choose'} onClick={syncNow}>
               {tr("Sync now")}
             </button>
             <button className="btn small" onClick={signOut}>
               {tr("Sign out")}
             </button>
           </div>
-          {status !== 'locked' && <JournalEncryption />}
         </>
       )}
       {error && (
