@@ -73,7 +73,8 @@ export function CloudSection() {
       )}
       <span className="small muted">
         Synced: your character, history, tasks, rules and the text of your check-ins. They are stored in this app's online
-        database, where whoever runs the app could read them. AI keys never leave this device, so add them on each one.{' '}
+        database. We don't read them, use them for anything else, or share them with anyone. AI keys never leave this
+        device, so add them on each one.{' '}
         <a href={LEGAL.privacy} target="_blank" rel="noopener">
           Privacy Policy
         </a>

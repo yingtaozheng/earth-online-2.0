@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Changed
+
+- The privacy policy and Settings → Sync now say plainly that we don't read your check-ins, use them for anything else, or share them.
+
 ## [1.9.0] - 2027-01-02
 
 ### Added
