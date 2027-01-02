@@ -15,6 +15,7 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 - Settings → Tiers shows each tier as a pass, with a sky and Earth horizon behind them; on a phone, tabs show one pass at a time.
 - The privacy policy and Settings → Sync now say plainly that we don't read your check-ins, use them for anything else, or share them.
+- The top tier is now called Sponsor. To get it, contact support@earthlog.online.
 
 ## [1.9.0] - 2027-01-02
 
