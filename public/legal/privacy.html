@@ -89,9 +89,15 @@
         <p>
           Sync is provided by <a href="https://supabase.com/privacy">Supabase</a>, on servers in the European Union
           (Ireland). Access rules in the database stop other players from reading or changing your save.
-          <strong>Your check-in texts are currently stored as you wrote them, not encrypted, so the person running
-          Earth Online can technically read them.</strong> We do not look at them, and we plan to encrypt them on your
-          device before upload; this policy will change when that is done.
+          <strong>Journal encryption (Settings → Sync) is off unless you turn it on.</strong> While it is off, your
+          check-in texts are stored as you wrote them, so the person running Earth Online can technically read them; we
+          do not look at them. When you turn it on, the text of each check-in (what you wrote, the Game Master's summary,
+          the reasons for each change and the follow-up questions) is encrypted on your device before upload, with a key
+          made on your device and shown to you as a recovery code. We never receive that key, so neither we nor Supabase
+          can read those texts. Your stats, rules, tasks and the rest stay readable so sync works. If you lose the code
+          and all your devices, nobody can recover the encrypted texts. Backups you export from Settings are not
+          encrypted. When you send a week to Earth Online AI, our server still has to read it to score it (section 3);
+          use your own AI key if you don't want that.
         </p>
         <p>
           The person running Earth Online has an admin page that shows, for each account, the email address, player

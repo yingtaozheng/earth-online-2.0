@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { JournalEncryption } from '../components/JournalEncryption';
 import { PlayerCardSection } from '../components/PlayerCard';
 import { LEGAL } from '../data/legal';
 import { sendCode } from '../lib/cloud';
@@ -9,11 +10,12 @@ const STATUS_TEXT: Record<SyncStatus, string> = {
   syncing: 'Syncing…',
   synced: '● Synced',
   choose: 'Needs your choice',
+  locked: '🔒 Needs your recovery code',
   error: 'Not synced',
 };
 
 export function CloudSection() {
-  const { user, status, error, signOut, syncNow, choose } = useSync();
+  const { user, status, error, signOut, syncNow, choose, journal } = useSync();
   return (
     <section className="card stack">
       <div className="spread">
@@ -25,6 +27,8 @@ export function CloudSection() {
       {!user && <SignIn />}
       {user && (
         <>
+          {/* On a device without the code, asking for it comes first. */}
+          {status === 'locked' && <JournalEncryption />}
           <PlayerCardSection userId={user.id} />
           <span className="small muted">
             Signed in as <strong>{user.email}</strong>. Changes upload by themselves; other devices pick them up when you
@@ -57,13 +61,14 @@ export function CloudSection() {
             </div>
           )}
           <div className="row">
-            <button className="btn small" disabled={status === 'syncing' || status === 'choose'} onClick={syncNow}>
+            <button className="btn small" disabled={status === 'syncing' || status === 'choose' || status === 'locked'} onClick={syncNow}>
               Sync now
             </button>
             <button className="btn small" onClick={signOut}>
               Sign out
             </button>
           </div>
+          {status !== 'locked' && <JournalEncryption />}
         </>
       )}
       {error && (
@@ -73,7 +78,9 @@ export function CloudSection() {
       )}
       <span className="small muted">
         Synced: your character, history, tasks, rules and the text of your check-ins. They are stored in this app's online
-        database, where whoever runs the app could read them. AI keys never leave this device, so add them on each one.{' '}
+        database, where whoever runs the app could read them
+        {journal.on ? ', except your journals, which are encrypted' : ' unless you turn on journal encryption'}. AI keys
+        never leave this device, so add them on each one.{' '}
         <a href={LEGAL.privacy} target="_blank" rel="noopener">
           Privacy Policy
         </a>

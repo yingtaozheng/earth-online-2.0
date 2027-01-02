@@ -132,6 +132,8 @@ export interface Settings {
   theme: 'auto' | 'light' | 'dark';
   skin: SkinId;
   startedAt: string;
+  /** Set while journal encryption is on: the id of the key journals are sealed with (lib/journalCrypto.ts). */
+  journalKeyId?: string;
 }
 
 export interface GameState {
