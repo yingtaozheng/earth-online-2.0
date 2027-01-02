@@ -7,6 +7,8 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+## [1.8.1] - 2027-01-02
+
 ### Fixed
 
 - The first-run tutorial now says Earth Online AI scores your week with no key needed; your own API key is the alternative.
@@ -121,7 +123,8 @@ First numbered release: the app as it has been running on `main`.
 - Installable offline PWA; data stays in the browser, with JSON backup export and import.
 - Deploys to GitHub Pages and, optionally, Hostinger.
 
-[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/yingtaozheng/earth-online-2.0/compare/v1.5.0...v1.6.0
