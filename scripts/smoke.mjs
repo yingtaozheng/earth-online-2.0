@@ -764,13 +764,40 @@ async function aiServices(browser, url) {
     await panel.scrollIntoViewIfNeeded();
     await shot(page, `ai-${name.toLowerCase()}`);
     await tab(page, 'Quests');
-    await page.getByRole('button', { name: /^Suggest/ }).click();
-    await page.locator('li.suggestion').first().waitFor({ timeout: 3000 }).catch(() => check(false, `no quests from ${name}`));
+    const suggest = page.getByRole('button', { name: /^Suggest/ });
+    if (name === 'Gemini') {
+      check((await page.locator('[data-own-key-note]').textContent()).includes('1 of 1 quest suggestion left'), 'no own-key allowance shown on Quests');
+      await suggest.click();
+      await page.locator('li.suggestion').first().waitFor({ timeout: 3000 }).catch(() => check(false, `no quests from ${name}`));
+    } else {
+      // Free allows 1 quest suggestion a week with an own key, whichever service: Gemini used it.
+      check(await suggest.isDisabled(), 'a Free player got a second own-key quest suggestion in a week');
+      check(await page.getByText(/used all 1 quest suggestion with your own key in the last 7 days on Free/).isVisible(), 'the own-key quest limit is not explained');
+    }
     await tab(page, 'Check-in');
     await page.locator('textarea').fill('Mon: gym');
     await page.getByRole('button', { name: 'Send to Game Master' }).click();
     await page.getByText('A sturdy week, adventurer.').waitFor({ timeout: 3000 }).catch(() => check(false, `no summary from ${name}`));
+    await page.getByRole('button', { name: '← Back' }).click();
   }
+
+  begin('AI services: a Free player\'s own key stops at 2 check-ins a week, and Settings lists the tiers');
+  await page.locator('textarea').fill('Tue: read');
+  check(await page.getByRole('button', { name: 'Send to Game Master' }).isDisabled(), 'a Free player got a third own-key check-in in a week');
+  check(await page.getByText(/used all 2 check-ins with your own key in the last 7 days on Free\..*Pro has no limit/).isVisible(), 'the own-key check-in limit is not explained');
+  check(await page.getByRole('button', { name: 'Score it myself' }).isEnabled(), 'scoring by hand should stay open');
+  await shot(page, 'own-key-limit');
+  await page.getByRole('button', { name: 'See the tiers' }).click();
+  const tiers = page.locator('[data-tier-table]');
+  await tiers.waitFor({ timeout: 2000 }).catch(() => check(false, 'Settings has no tier table'));
+  await page.waitForTimeout(300);
+  const top = await tiers.evaluate((el) => el.getBoundingClientRect().top);
+  check(top >= 0 && top < 400, `"See the tiers" did not scroll to the table (top ${Math.round(top)})`);
+  check((await tiers.locator('th.mine').textContent()) === 'Free', 'the tier table does not mark Free');
+  check((await tiers.textContent()).includes('Own API key: check-ins / 7 days'), 'the tier table has no own-key row');
+  await tiers.scrollIntoViewIfNeeded();
+  await shot(page, 'tier-table');
+  await noSideScroll(page, 'tier table');
 
   await page.context().close();
 }

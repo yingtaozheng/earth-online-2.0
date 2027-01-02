@@ -3,7 +3,7 @@ import { DeltaChips, StatChip } from '../components/StatChip';
 import { STATS, STAT_LIST } from '../data/defaults';
 import { uid } from '../lib/id';
 import { AiError } from '../lib/ai';
-import { useAiReady } from '../state/aiReady';
+import { openAiLink, useAiReady } from '../state/aiReady';
 import { suggestQuests } from '../lib/gameMaster';
 import {
   achievementProgressFor,
@@ -34,7 +34,7 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [empty, setEmpty] = useState(false);
-  const ai = useAiReady(state.settings.ai);
+  const ai = useAiReady(state.settings.ai, 'quests');
   const weakest = statsWeakestFirst(stats).slice(0, 2);
 
   async function ask() {
@@ -84,12 +84,17 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
             {!ai.ready && (
               <span className="small muted">
                 {ai.hint}{' '}
-                <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => go('settings')}>
+                <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => openAiLink(ai, go)}>
                   {ai.link}
                 </button>
               </span>
             )}
           </div>
+          {ai.ownKeyNote && (
+            <span className="small muted" data-own-key-note>
+              {ai.ownKeyNote}
+            </span>
+          )}
           {error && <div className="notice error small">{error}</div>}
           {empty && <span className="small muted">Nothing new this time. Try again after your next check-in.</span>}
         </div>

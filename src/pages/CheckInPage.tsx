@@ -3,7 +3,7 @@ import { DeltaChips, StatChip } from '../components/StatChip';
 import { STATS, STAT_LIST } from '../data/defaults';
 import { uid } from '../lib/id';
 import { AiError } from '../lib/ai';
-import { useAiReady } from '../state/aiReady';
+import { openAiLink, useAiReady } from '../state/aiReady';
 import { analyzeWeek } from '../lib/gameMaster';
 import { capDeltas, isTaskDone, sumDeltas } from '../lib/scoring';
 import { addWeeks, toWeekId, weekLabel } from '../lib/week';
@@ -63,7 +63,7 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
   }, [schedule]);
 
   const existing = state.checkins.find((c) => c.weekId === weekId);
-  const ai = useAiReady(state.settings.ai);
+  const ai = useAiReady(state.settings.ai, 'checkin');
   const tooLong = ai.maxChars !== null && schedule.length > ai.maxChars;
   const cap = state.settings.weeklyCapPerStat;
 
@@ -384,10 +384,15 @@ export function CheckInPage({ go }: { go: (tab: Tab) => void }) {
         {!ai.ready && (
           <p className="small muted" style={{ margin: 0 }}>
             {ai.hint}{' '}
-            <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => go('settings')}>
+            <button className="btn small ghost" style={{ padding: 0, color: 'var(--focus)' }} onClick={() => openAiLink(ai, go)}>
               {ai.link}
             </button>{' '}
             — or score your week yourself with the rule checklist.
+          </p>
+        )}
+        {ai.ownKeyNote && (
+          <p className="small muted" style={{ margin: 0 }} data-own-key-note>
+            {ai.ownKeyNote}
           </p>
         )}
         {error && <div className="notice error small">{error}</div>}

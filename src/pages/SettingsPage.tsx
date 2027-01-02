@@ -7,6 +7,7 @@ import { EMAIL, LEGAL } from '../data/legal';
 import { cloudEnabled } from '../data/cloud';
 import { CloudSection } from './CloudSection';
 import { MembershipSection } from '../components/MembershipSection';
+import { TierTable } from '../components/TierTable';
 import { SKINS } from '../components/skins';
 import type { AiProviderId, Settings, SkinId } from '../types';
 import { SKIN_IDS } from '../types';
@@ -104,6 +105,7 @@ export function SettingsPage({
 
       {cloudEnabled && <CloudSection />}
       {cloudEnabled && <MembershipSection />}
+      {cloudEnabled && <TierTable />}
 
       <DataSection />
 

@@ -7,6 +7,14 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- Settings → Tiers lists what every tier gets, with your own tier marked.
+
+### Changed
+
+- Using your own API key now has a weekly limit on Free: 2 check-ins and 1 quest suggestion every 7 days (Beta 10 and 5; Pro and Developer unlimited). Scoring it yourself stays unlimited.
+
 ## [1.8.1] - 2027-01-02
 
 ### Fixed
