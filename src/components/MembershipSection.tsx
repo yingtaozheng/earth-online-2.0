@@ -72,8 +72,7 @@ export function MembershipSection() {
         {paid
           ? `${TIER_NAMES[m.tier]} ${endsText(m)}, on up to ${m.maxDevices} device${m.maxDevices === 1 ? '' : 's'}.`
           : 'Everyone starts on Free. A license key can unlock another tier.'}{' '}
-        Tiers start to matter when the hosted Game Master arrives in a coming update; until then the game is the same for
-        everyone.
+        Your tier sets how much you can use the Game Master: see Tiers below.
       </span>
       {paid && !m.deviceActive && (
         <div className="notice small" data-device-waiting>

@@ -8,6 +8,7 @@ import { STAT_IDS } from '../types';
 import { AiError, activeAi } from './ai';
 import type { AiKind } from './hostedAi';
 import { uid } from './id';
+import { recordOwnKeyUse } from './ownKeyUsage';
 import { computeStats, formatDeltas, isTaskDone, nextStatGoal, statsWeakestFirst, sumDeltas } from './scoring';
 import { addWeeks, weekLabel as formatWeek } from './week';
 
@@ -144,11 +145,15 @@ async function askGameMaster(
   const { provider, key, model } = activeAi(state.settings.ai);
   if (provider.needsKey && !key) throw new AiError(`Connect ${provider.name} in Settings first (add your ${provider.company} API key).`);
   const reply = await provider.complete(key, model, { system, user, schemaName, schema, kind });
+  let parsed: unknown;
   try {
-    return JSON.parse(reply);
+    parsed = JSON.parse(reply);
   } catch {
     throw new AiError('The Game Master replied in an unexpected format. Try again.');
   }
+  // Own-key requests count towards the tier's own-key limit (data/tiers.ts); only answers that arrived count.
+  if (provider.needsKey && kind !== 'rules') recordOwnKeyUse(kind);
+  return parsed;
 }
 
 /** Validates and sanitises the model's JSON so nothing malformed reaches the game state. */
