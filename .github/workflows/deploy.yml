@@ -1,4 +1,5 @@
-# Tests every push and pull request (unit tests, build, browser smoke test); deploys main to GitHub Pages.
+# Tests every push and pull request (unit tests, build, browser smoke test); deploys main to GitHub Pages while the
+# repository is public (GitHub Pages needs a paid plan for private ones; cloudflare-pages.yml takes over then).
 # The "build" job is the check the "Protect main" ruleset requires.
 # One-time setup: repo Settings → Pages → Source: "GitHub Actions".
 name: Test & deploy
@@ -37,12 +38,12 @@ jobs:
         env:
           SMOKE_BROWSER: chrome # preinstalled on GitHub's Ubuntu runners
       - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && !github.event.repository.private
         with:
           path: dist
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
     needs: build
     runs-on: ubuntu-latest
     concurrency:

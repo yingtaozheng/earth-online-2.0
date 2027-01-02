@@ -75,3 +75,22 @@
 - **Audit log**：你在后台做的每一步，谁、什么时候、对谁、改了什么。
 - **Tools → Restart numbers**：正式发布时用。先在 Supabase → Authentication → Users 删掉测试账号，再输入 RESTART 确认，剩下的已确认账号按注册顺序从 #0001 重新编号。
 - 后台**完全不读周记**（`saves` 表）。
+
+## 把仓库改成私有
+
+网站现在由 GitHub Pages 提供。免费账号的私有仓库不能用 GitHub Pages，所以要先把网站搬到 **Cloudflare Pages**（免费，私有仓库也能用，你的 DNS 本来就在 Cloudflare）。自动部署已经准备好了（`.github/workflows/cloudflare-pages.yml`），没有密钥时它什么也不做。按顺序：
+
+1. **Cloudflare 建一把 token**：右上角头像 → My Profile → API Tokens → Create Token → Create Custom Token。权限选 **Account → Cloudflare Pages → Edit**，账户选你的账户，建好后复制 token（只显示一次）。
+2. **复制 Account ID**：Cloudflare 左侧 Workers & Pages，右边栏有 Account ID。
+3. **放进 GitHub**：仓库 Settings → Secrets and variables → Actions → New repository secret，建两个：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`。
+4. **第一次部署**：GitHub → Actions → Deploy to Cloudflare Pages → Run workflow。跑完后网站在 `https://earth-online.pages.dev`，先打开看一眼（这个地址的存档和正式网址是分开的，正常）。之后每次合并到 main 都会自动部署。
+5. **换域名**：Cloudflare → Workers & Pages → earth-online → Custom domains → 添加 `earthlog.online`，再添加 `www.earthlog.online`。Cloudflare 会自动改 DNS（原来指向 GitHub 的记录会被替换）。
+6. **www 跳到主域名**：Cloudflare → earthlog.online → Rules → Redirect Rules → 用模板 **Redirect from WWW to Root**（301）。这样玩家永远在同一个网址，存档不会分成两份。
+7. **确认**：打开 earthlog.online，能正常进入游戏、登录、同步。域名不变，所以玩家的本地存档和登录都不受影响。
+8. **改私有**：GitHub 仓库 Settings → General → 最下面 Danger Zone → Change visibility → Private。之后 GitHub Pages 的部署会自动跳过，不会报错。
+9. 可选：GitHub 仓库 Settings → Pages 里把自定义域名删掉。
+
+注意：
+- 私有仓库每月有 2,000 分钟免费的 GitHub Actions。按现在的开发节奏，大约每月 500–900 分钟，够用。
+- Hostinger 那条自动上传（`hostinger.yml`）不受影响，没配密钥就继续跳过。
+

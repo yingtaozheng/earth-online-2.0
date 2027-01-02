@@ -102,9 +102,17 @@ The full, editable rules are on the in-app **Rules** page.
 - **Phone:** open the deployed site in Safari or Chrome → Share / menu → **Add to Home Screen**.
 - **Desktop (Chrome/Edge):** click the install icon in the address bar.
 
+## Deploying to Cloudflare Pages
+
+`.github/workflows/cloudflare-pages.yml` builds and deploys `main` to Cloudflare Pages once the secrets
+`CLOUDFLARE_API_TOKEN` (permission: Account · Cloudflare Pages · Edit) and `CLOUDFLARE_ACCOUNT_ID` exist; until then it
+skips. It works for private repositories, which GitHub Pages does not on the free plan. Response headers for it are in
+`public/_headers`. Setup steps (in Chinese): `docs/ADMIN.md` → 把仓库改成私有.
+
 ## Deploying to GitHub Pages
 
-`.github/workflows/deploy.yml` runs the tests and deploys `main` to GitHub Pages on every push.
+`.github/workflows/deploy.yml` runs the tests and deploys `main` to GitHub Pages on every push while the repository
+is public; once it is private, the GitHub Pages deploy is skipped.
 One-time setup: **repo Settings → Pages → Source: GitHub Actions**. The app will then be at `https://<user>.github.io/<repo>/`.
 
 ## Deploying to Hostinger (or any web host)
