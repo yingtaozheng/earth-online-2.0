@@ -7,9 +7,9 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
-### Changed
+### Added
 
-- The top tier is now called Sponsor. To get it, contact support@earthlog.online.
+- Sponsor tier: the same Earth Online AI allowance as the top tier, no limit with your own key, and a Lifetime Earth Pass on your player card. To get it, contact support@earthlog.online.
 
 ## [1.9.0] - 2027-01-02
 

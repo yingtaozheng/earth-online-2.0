@@ -33,6 +33,7 @@ describe('own-key limits', () => {
   it('matches the owner’s rules: Free 2 check-ins and 1 quest suggestion, Pro and Sponsor unlimited', () => {
     expect(TIER_RULES.free.ownKey).toEqual({ checkin: 2, quests: 1 });
     expect(TIER_RULES.pro.ownKey).toEqual({ checkin: null, quests: null });
+    expect(TIER_RULES.sponsor.ownKey).toEqual({ checkin: null, quests: null });
     expect(TIER_RULES.developer.ownKey).toEqual({ checkin: null, quests: null });
   });
 });
