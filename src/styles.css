@@ -794,7 +794,7 @@ th { color: var(--muted); font-weight: 600; }
 .pass[data-pass=free], .tier-tab[data-pass=free] { --band: #4d5966; --band-2: #66727f; }
 .pass[data-pass=beta], .tier-tab[data-pass=beta] { --band: #0e6b66; --band-2: #198a80; }
 .pass[data-pass=pro], .tier-tab[data-pass=pro] { --band: #7a4f00; --band-2: #a36f00; }
-.pass[data-pass=developer], .tier-tab[data-pass=developer] { --band: #2a2060; --band-2: #4a3a9e; }
+.pass[data-pass=sponsor], .tier-tab[data-pass=sponsor] { --band: #2a2060; --band-2: #4a3a9e; }
 
 .tier-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .tier-tab {
@@ -819,7 +819,7 @@ th { color: var(--muted); font-weight: 600; }
 .tier-passes[data-selected=free] .pass[data-pass=free],
 .tier-passes[data-selected=beta] .pass[data-pass=beta],
 .tier-passes[data-selected=pro] .pass[data-pass=pro],
-.tier-passes[data-selected=developer] .pass[data-pass=developer] { display: grid; }
+.tier-passes[data-selected=sponsor] .pass[data-pass=sponsor] { display: grid; }
 
 .pass {
   --notch: 9px;
@@ -841,7 +841,7 @@ th { color: var(--muted); font-weight: 600; }
     radial-gradient(circle at 88% -30%, rgba(255, 255, 255, 0.22), transparent 55%),
     linear-gradient(135deg, var(--band), var(--band-2));
 }
-.pass[data-pass=developer] .pass-band {
+.pass[data-pass=sponsor] .pass-band {
   background:
     radial-gradient(1px 1px at 18% 30%, #fff 50%, transparent 51%),
     radial-gradient(1px 1px at 62% 22%, #fff 50%, transparent 51%),

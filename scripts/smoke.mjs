@@ -273,7 +273,7 @@ function adminRpc(db, fn, body, describe) {
   const m = db.membership;
   const a = (db.adminState ??= { ents: [], keys: [], audit: [], note: null, nextId: 1 });
   const log = (action, details) => a.audit.unshift({ at: new Date().toISOString(), action, admin: 'smoke@example.com', target: 'smoke@example.com', targetPlayerNo: 1, details });
-  const rank = { beta: 1, pro: 2, developer: 3 };
+  const rank = { beta: 1, pro: 2, sponsor: 3, developer: 4 };
   const settle = () => {
     const best = a.ents.filter((e) => e.status === 'active').sort((x, y) => rank[y.tier] - rank[x.tier])[0];
     Object.assign(m, best ? { tier: best.tier, maxDevices: best.max_devices, endsAt: best.ends_at } : { tier: 'free', maxDevices: null, endsAt: null });
@@ -336,7 +336,7 @@ function adminRpc(db, fn, body, describe) {
       return (a.aiConfig ??= {
         enabled: true,
         models: { luna: { id: 'gpt-6-luna', input: 0.1, output: 0.5, reasoning: 'none' }, terra: { id: 'gpt-6.1-terra', input: 1, output: 5, reasoning: 'none' } },
-        tiers: Object.fromEntries(['guest', 'free', 'beta', 'pro', 'developer'].map((t) => [t, { checkin: 2, quests: 1, rules: 10, chars: 3000, interval: 10, concurrent: 1, monthlyCost: 0.05, maxOutput: 1000, model: 'luna' }])),
+        tiers: Object.fromEntries(['guest', 'free', 'beta', 'pro', 'sponsor', 'developer'].map((t) => [t, { checkin: 2, quests: 1, rules: 10, chars: 3000, interval: 10, concurrent: 1, monthlyCost: 0.05, maxOutput: 1000, model: 'luna' }])),
         promptOverhead: 12000, ipPerDay: 30, dailyNotifyUsd: 5, dailyStopUsd: 10,
       });
     case 'admin_set_ai_settings':
@@ -798,6 +798,8 @@ async function aiServices(browser, url) {
   check(await yours.isVisible(), 'your pass is not shown first on a phone');
   check((await tiers.locator('.pass:visible').count()) === 1, 'a phone should show one pass at a time');
   check((await yours.textContent()).includes('Your own API key'), 'the pass has no own-key section');
+  check((await tiers.textContent()).includes('Sponsor'), 'the tiers have no Sponsor pass');
+  check(!(await tiers.textContent()).includes('Developer'), 'the tiers show Developer, which is not offered to players');
   await tiers.scrollIntoViewIfNeeded();
   await shot(page, 'tier-table');
   await noSideScroll(page, 'tier table');

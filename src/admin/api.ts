@@ -143,7 +143,7 @@ export interface TierLimits {
 export interface AiConfig {
   enabled: boolean;
   models: Record<string, { id: string; input: number; output: number; reasoning: string | null }>;
-  tiers: Record<'guest' | 'free' | 'beta' | 'pro' | 'developer', TierLimits>;
+  tiers: Record<'guest' | 'free' | 'beta' | 'pro' | 'sponsor' | 'developer', TierLimits>;
   promptOverhead: number;
   ipPerDay: number;
   dailyNotifyUsd: number;
