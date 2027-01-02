@@ -793,11 +793,29 @@ async function aiServices(browser, url) {
   await page.waitForTimeout(300);
   const top = await tiers.evaluate((el) => el.getBoundingClientRect().top);
   check(top >= 0 && top < 400, `"See the tiers" did not scroll to the table (top ${Math.round(top)})`);
-  check((await tiers.locator('th.mine').textContent()) === 'Free', 'the tier table does not mark Free');
-  check((await tiers.textContent()).includes('Own API key: check-ins / 7 days'), 'the tier table has no own-key row');
+  const yours = tiers.locator('.pass[aria-current=true]');
+  check((await yours.locator('.pass-title strong').textContent()) === 'Free', 'the tiers do not mark Free as your pass');
+  check(await yours.isVisible(), 'your pass is not shown first on a phone');
+  check((await tiers.locator('.pass:visible').count()) === 1, 'a phone should show one pass at a time');
+  check((await yours.textContent()).includes('Your own API key'), 'the pass has no own-key section');
   await tiers.scrollIntoViewIfNeeded();
   await shot(page, 'tier-table');
   await noSideScroll(page, 'tier table');
+  await tiers.getByRole('tab', { name: /Pro/ }).click();
+  const pro = tiers.locator('.pass[data-pass=pro]');
+  check(await pro.isVisible() && (await pro.textContent()).includes('No limit'), 'the Pro tab does not show Pro with no own-key limit');
+  await shot(page, 'tier-table-pro');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await tiers.scrollIntoViewIfNeeded();
+  check((await tiers.locator('.pass:visible').count()) === 4, 'a wide screen should show all four passes');
+  check(!(await tiers.getByRole('tab', { name: /Pro/ }).isVisible()), 'the tabs should hide on a wide screen');
+  await shot(page, 'tier-table-wide');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await shot(page, 'tier-table-wide-dark');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await tiers.scrollIntoViewIfNeeded();
+  await shot(page, 'tier-table-dark');
+  await page.emulateMedia({ colorScheme: 'light' });
 
   await page.context().close();
 }

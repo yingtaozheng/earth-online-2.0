@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Changed
+
+- Settings → Tiers shows each tier as a pass, with a sky and Earth horizon behind them; on a phone, tabs show one pass at a time.
+
 ## [1.9.0] - 2027-01-02
 
 ### Added
