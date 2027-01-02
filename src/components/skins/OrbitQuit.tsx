@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { EarthCanvas, easeOut, type EarthHandle, type EarthViewSpec } from './EarthCanvas';
 import { GOODBYE_TITLE, goodbyeMessage, prefersReducedMotion, useQuitFlow, useSessionSummary, type QuitProps } from './shared';
+import { t as tr } from '../../i18n';
 
 /** Timeline in ms. The CSS under `.orbit.quit` uses the same numbers. */
 const OUTRO_MS = 10000;
@@ -28,23 +29,23 @@ export function OrbitQuit({ onReturn, onScene }: QuitProps) {
   }, []);
 
   return (
-    <div className="orbit quit" data-screen="quit" role="dialog" aria-modal="true" aria-label="Goodbye">
+    <div className="orbit quit" data-screen="quit" role="dialog" aria-modal="true" aria-label={tr("Goodbye")}>
       <EarthCanvas ref={earth} initial={reduced ? PALE_DOT : LIFT_OFF} onFirstFrame={onScene} />
 
       <div className="orbit-center orbit-goodbye">
         <ul className="orbit-log">
           <li>
-            <span>Saving progress</span>
-            <b>OK</b>
+            <span>{tr("Saving progress")}</span>
+            <b>{tr("OK")}</b>
           </li>
           <li>
             <span>
-              Day {session.day} · {session.title}
+              {tr('Day {0}', { 0: session.day })} · {session.title}
             </span>
-            <b>logged out</b>
+            <b>{tr("logged out")}</b>
           </li>
           <li>
-            <span>This week</span>
+            <span>{tr("This week")}</span>
             <b>{session.weekChange}</b>
           </li>
         </ul>
@@ -53,9 +54,9 @@ export function OrbitQuit({ onReturn, onScene }: QuitProps) {
         <p className="orbit-message">{goodbyeMessage(session.name)}</p>
 
         <div className={`orbit-after ${done ? 'done' : ''}`}>
-          <span className="orbit-prompt">You can close this tab now.</span>
+          <span className="orbit-prompt">{tr("You can close this tab now.")}</span>
           <button className="orbit-return" data-action="return" onClick={onReturn} disabled={!done}>
-            Back to the game
+            {tr("Back to the game")}
           </button>
         </div>
       </div>

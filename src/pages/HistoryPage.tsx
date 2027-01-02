@@ -5,6 +5,7 @@ import { longestStreak, weeklySeries, withStartPoint } from '../lib/scoring';
 import { toWeekId, weekLabel } from '../lib/week';
 import { useGame } from '../state/store';
 import type { EventSource } from '../types';
+import { eventTitle, t as tr, dateLocale } from '../i18n';
 
 const SOURCE_LABEL: Record<EventSource, string> = {
   checkin: 'Check-in',
@@ -24,17 +25,17 @@ export function HistoryPage() {
   return (
     <div>
       <section className="section card">
-        <h2>Stats over time</h2>
+        <h2>{tr("Stats over time")}</h2>
         <StatHistoryChart points={points} />
         <p className="small muted" style={{ marginTop: 8 }}>
-          {state.checkins.length} check-ins · longest streak {longestStreak(state.checkins.map((c) => c.weekId))} weeks ·{' '}
-          {state.ledger.length} events
+          {state.checkins.length}{tr(" check-ins · longest streak ")}{longestStreak(state.checkins.map((c) => c.weekId))}{tr(" weeks ·")}{' '}
+          {state.ledger.length}{tr(" events")}
         </p>
       </section>
 
       <section className="section">
-        <h2>Weekly check-ins</h2>
-        {checkins.length === 0 && <p className="muted">No check-ins yet.</p>}
+        <h2>{tr("Weekly check-ins")}</h2>
+        {checkins.length === 0 && <p className="muted">{tr("No check-ins yet.")}</p>}
         <div className="stack">
           {checkins.map((c) => (
             <details key={c.id} className="card">
@@ -46,8 +47,8 @@ export function HistoryPage() {
               </summary>
               <div className="stack" style={{ marginTop: 12 }}>
                 <span className="small muted">
-                  {c.mode === 'ai' ? '🧙 Scored by the Game Master' : '✍️ Scored manually'} ·{' '}
-                  {new Date(c.createdAt).toLocaleString()}
+                  {c.mode === 'ai' ? tr("🧙 Scored by the Game Master") : tr("✍️ Scored manually")} ·{' '}
+                  {new Date(c.createdAt).toLocaleString(dateLocale())}
                 </span>
                 {c.summary && <p style={{ margin: 0 }}>{c.summary}</p>}
                 {c.changes.length > 0 && (
@@ -71,7 +72,7 @@ export function HistoryPage() {
                 )}
                 {c.schedule && (
                   <details>
-                    <summary className="small">What you sent</summary>
+                    <summary className="small">{tr("What you sent")}</summary>
                     <pre className="card flat small" style={{ whiteSpace: 'pre-wrap', margin: '8px 0 0' }}>
                       {c.schedule}
                     </pre>
@@ -81,11 +82,11 @@ export function HistoryPage() {
                   className="btn small danger"
                   style={{ alignSelf: 'flex-start' }}
                   onClick={() =>
-                    confirm(`Undo the check-in for ${weekLabel(c.weekId)}? Its stat changes will be removed.`) &&
+                    confirm(tr("Undo the check-in for {0}? Its stat changes will be removed.", { 0: weekLabel(c.weekId) })) &&
                     dispatch({ type: 'undoCheckIn', checkinId: c.id })
                   }
                 >
-                  Undo this check-in
+                  {tr("Undo this check-in")}
                 </button>
               </div>
             </details>
@@ -95,9 +96,9 @@ export function HistoryPage() {
 
       <section className="section card">
         <div className="spread">
-          <h2>Adventure log</h2>
-          <select value={filter} onChange={(e) => setFilter(e.target.value as EventSource | 'all')} style={{ width: 'auto' }} aria-label="Filter events">
-            <option value="all">All events</option>
+          <h2>{tr("Adventure log")}</h2>
+          <select value={filter} onChange={(e) => setFilter(e.target.value as EventSource | 'all')} style={{ width: 'auto' }} aria-label={tr("Filter events")}>
+            <option value="all">{tr("All events")}</option>
             {Object.entries(SOURCE_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -106,16 +107,16 @@ export function HistoryPage() {
           </select>
         </div>
         {ledger.length === 0 ? (
-          <p className="muted">Nothing here yet.</p>
+          <p className="muted">{tr("Nothing here yet.")}</p>
         ) : (
           <ul className="feed">
             {ledger.map((e) => (
               <li key={e.id}>
                 <span>
-                  {e.title}
+                  {eventTitle(e.title)}
                   <br />
                   <span className="small muted">
-                    {SOURCE_LABEL[e.source]} · {new Date(e.at).toLocaleString()}
+                    {SOURCE_LABEL[e.source]} · {new Date(e.at).toLocaleString(dateLocale())}
                   </span>
                 </span>
                 <span className="row" style={{ justifyContent: 'flex-end' }}>
@@ -123,8 +124,8 @@ export function HistoryPage() {
                   {e.source !== 'checkin' && (
                     <button
                       className="btn small ghost danger"
-                      aria-label="Remove event"
-                      onClick={() => confirm(`Remove "${e.title}"?`) && dispatch({ type: 'deleteEvent', id: e.id })}
+                      aria-label={tr("Remove event")}
+                      onClick={() => confirm(tr("Remove \"{0}\"?", { 0: e.title })) && dispatch({ type: 'deleteEvent', id: e.id })}
                     >
                       ✕
                     </button>

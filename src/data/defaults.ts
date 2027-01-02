@@ -1,9 +1,31 @@
 import type { Achievement, GameState, Rule, StatDef, StatId, StatValues, Task } from '../types';
 import { STAT_IDS } from '../types';
 import { defaultAiSettings } from '../lib/ai';
+import { t } from '../i18n';
+
+/** The stat's words in the current language (i18n): the English text is the key, as everywhere. */
+function localized(def: StatDef): StatDef {
+  const { name, abbr, classTitle, description } = def;
+  return {
+    id: def.id,
+    icon: def.icon,
+    get name() {
+      return t(name);
+    },
+    get abbr() {
+      return t(abbr);
+    },
+    get classTitle() {
+      return t(classTitle);
+    },
+    get description() {
+      return t(description);
+    },
+  };
+}
 
 // Order matches STAT_IDS, which is also the chart color-slot order.
-export const STATS: Record<StatId, StatDef> = {
+const STAT_WORDS: Record<StatId, StatDef> = {
   int: {
     id: 'int',
     name: 'Intelligence',
@@ -53,6 +75,8 @@ export const STATS: Record<StatId, StatDef> = {
     description: 'Keeping habits, following through on plans, focus.',
   },
 };
+
+export const STATS = Object.fromEntries(STAT_IDS.map((id) => [id, localized(STAT_WORDS[id])])) as Record<StatId, StatDef>;
 
 export const STAT_LIST: StatDef[] = STAT_IDS.map((id) => STATS[id]);
 

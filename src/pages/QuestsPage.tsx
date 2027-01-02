@@ -17,6 +17,7 @@ import { toWeekId } from '../lib/week';
 import { useCharacter, useGame } from '../state/store';
 import type { Achievement, AchievementCondition, StatId, Task } from '../types';
 import type { Tab } from '../App';
+import { t as tr, dateLocale } from '../i18n';
 
 export function QuestsPage({ go }: { go: (tab: Tab) => void }) {
   return (
@@ -46,7 +47,7 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
       dispatch({ type: 'setSuggestions', suggestions });
       setEmpty(suggestions.length === 0);
     } catch (e) {
-      setError(e instanceof AiError ? e.message : `Something went wrong: ${String(e)}`);
+      setError(e instanceof AiError ? e.message : tr("Something went wrong: {0}", { 0: String(e) }));
     } finally {
       setLoading(false);
     }
@@ -54,18 +55,17 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
 
   return (
     <section className="section">
-      <h2>Quests from the Game Master</h2>
+      <h2>{tr("Quests from the Game Master")}</h2>
       <div className="gm">
         <div className="avatar" aria-hidden>
           🧙
         </div>
         <div className="bubble stack" style={{ gap: 10 }}>
           <span>
-            I'll look at your recent weeks and your stats, then propose quests that fit your routine and help your
-            weakest stats catch up.
+            {tr("I'll look at your recent weeks and your stats, then propose quests that fit your routine and help your weakest stats catch up.")}
           </span>
           <div className="row small">
-            <span className="muted">Needs the most work:</span>
+            <span className="muted">{tr("Needs the most work:")}</span>
             {weakest.map((id) => {
               const goal = nextStatGoal(state, id);
               return (
@@ -79,7 +79,7 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
           </div>
           <div className="row">
             <button className="btn primary" disabled={!ai.ready || loading} onClick={ask}>
-              {loading ? 'Thinking…' : state.suggestions.length ? 'Suggest different quests' : 'Suggest quests for me'}
+              {loading ? tr("Thinking…") : state.suggestions.length ? tr("Suggest different quests") : tr("Suggest quests for me")}
             </button>
             {!ai.ready && (
               <span className="small muted">
@@ -96,7 +96,7 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
             </span>
           )}
           {error && <div className="notice error small">{error}</div>}
-          {empty && <span className="small muted">Nothing new this time. Try again after your next check-in.</span>}
+          {empty && <span className="small muted">{tr("Nothing new this time. Try again after your next check-in.")}</span>}
         </div>
       </div>
 
@@ -109,16 +109,16 @@ function SuggestionsSection({ go }: { go: (tab: Tab) => void }) {
                   <span className="row">
                     <strong>{s.title}</strong>
                     <StatChip id={s.statId} delta={s.points} />
-                    <span className="chip">{s.repeat === 'weekly' ? '↻ weekly' : 'once'}</span>
+                    <span className="chip">{s.repeat === 'weekly' ? tr("↻ weekly") : tr('once')}</span>
                   </span>
                   {s.reason && <span className="small muted">{s.reason}</span>}
                 </span>
                 <span className="row">
                   <button className="btn small primary" onClick={() => dispatch({ type: 'acceptSuggestion', id: s.id })}>
-                    Accept
+                    {tr("Accept")}
                   </button>
                   <button className="btn small ghost" onClick={() => dispatch({ type: 'dismissSuggestion', id: s.id })}>
-                    Dismiss
+                    {tr("Dismiss")}
                   </button>
                 </span>
               </li>
@@ -141,13 +141,13 @@ function TasksSection() {
   return (
     <section className="section">
       <div className="spread">
-        <h2>Tasks</h2>
+        <h2>{tr("Tasks")}</h2>
         <button className="btn small" onClick={() => setAdding((v) => !v)}>
-          {adding ? 'Close' : '+ New task'}
+          {adding ? tr("Close") : tr("+ New task")}
         </button>
       </div>
       <p className="small muted">
-        Side quests for bonus points. Weekly tasks reset every week; one-time tasks stay done.
+        {tr("Side quests for bonus points. Weekly tasks reset every week; one-time tasks stay done.")}
       </p>
       {adding && (
         <TaskForm
@@ -158,7 +158,7 @@ function TasksSection() {
         />
       )}
       <div className="card">
-        {tasks.length === 0 && <p className="muted">No tasks yet. Add one!</p>}
+        {tasks.length === 0 && <p className="muted">{tr("No tasks yet. Add one!")}</p>}
         <ul className="feed">
           {tasks.map((t) => {
             const done = isTaskDone(t, state.ledger, weekId);
@@ -170,15 +170,15 @@ function TasksSection() {
                     checked={done}
                     onChange={() => dispatch({ type: done ? 'uncompleteTask' : 'completeTask', id: t.id })}
                   />
-                  <span className="task-title">{t.title}</span>
+                  <span className="task-title">{tr(t.title)}</span>
                 </label>
                 <span className="row">
                   <StatChip id={t.statId} delta={t.points} />
-                  <span className="chip">{t.repeat === 'weekly' ? '↻ weekly' : 'once'}</span>
+                  <span className="chip">{t.repeat === 'weekly' ? tr("↻ weekly") : tr('once')}</span>
                   <button
                     className="btn small ghost danger"
                     aria-label={`Delete ${t.title}`}
-                    onClick={() => confirm(`Delete task "${t.title}"?`) && dispatch({ type: 'deleteTask', id: t.id })}
+                    onClick={() => confirm(tr("Delete task \"{0}\"?", { 0: t.title })) && dispatch({ type: 'deleteTask', id: t.id })}
                   >
                     ✕
                   </button>
@@ -208,25 +208,25 @@ function TaskForm({ onSave }: { onSave: (task: Task) => void }) {
       }}
     >
       <label>
-        Task
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Go to the gym 3 times" autoFocus />
+        {tr("Task")}
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr("e.g. Go to the gym 3 times")} autoFocus />
       </label>
       <div className="field-row">
         <StatSelect value={statId} onChange={setStatId} />
         <label>
-          Points
+          {tr("Points")}
           <input type="number" min={1} max={10} value={points} onChange={(e) => setPoints(Number(e.target.value) || 1)} />
         </label>
         <label>
-          Repeats
+          {tr("Repeats")}
           <select value={repeat} onChange={(e) => setRepeat(e.target.value as Task['repeat'])}>
-            <option value="weekly">Every week</option>
-            <option value="once">Once</option>
+            <option value="weekly">{tr("Every week")}</option>
+            <option value="once">{tr("Once")}</option>
           </select>
         </label>
       </div>
       <button className="btn primary" type="submit" style={{ alignSelf: 'flex-start' }}>
-        Add task
+        {tr("Add task")}
       </button>
     </form>
   );
@@ -288,15 +288,14 @@ function AchievementsSection() {
     <section className="section">
       <div className="spread">
         <h2>
-          Achievements <span className="muted small">({unlocked.size}/{state.achievements.length})</span>
+          {tr("Achievements ")}<span className="muted small">({unlocked.size}/{state.achievements.length})</span>
         </h2>
         <button className="btn small" onClick={() => setAdding((v) => !v)}>
-          {adding ? 'Close' : '+ New achievement'}
+          {adding ? tr("Close") : tr("+ New achievement")}
         </button>
       </div>
       <p className="small muted">
-        Big milestones with big rewards. Most unlock automatically; personal goals you unlock yourself. Each stat has
-        milestones at 15, 20 and 30, and getting every stat there earns a bonus to all six.
+        {tr("Big milestones with big rewards. Most unlock automatically; personal goals you unlock yourself. Each stat has milestones at 15, 20 and 30, and getting every stat there earns a bonus to all six.")}
       </p>
       {adding && (
         <AchievementForm
@@ -318,15 +317,15 @@ function AchievementsSection() {
               </div>
               <div className="stack" style={{ gap: 6, flex: 1, minWidth: 0 }}>
                 <div className="spread">
-                  <strong>{a.title}</strong>
+                  <strong>{tr(a.title)}</strong>
                   <span className="chip">{conditionLabel(a.condition)}</span>
                 </div>
-                <span className="small muted">{a.description}</span>
+                <span className="small muted">{tr(a.description)}</span>
                 <div className="row small">
-                  Reward: <DeltaChips deltas={a.reward} />
+                  {tr("Reward: ")}<DeltaChips deltas={a.reward} />
                 </div>
                 {isUnlocked ? (
-                  <span className="small good">✓ Unlocked {at ? new Date(at).toLocaleDateString() : ''}</span>
+                  <span className="small good">{tr("✓ Unlocked ")}{at ? new Date(at).toLocaleDateString(dateLocale()) : ''}</span>
                 ) : p ? (
                   <>
                     <div className="bar" role="progressbar" aria-valuenow={p.current} aria-valuemax={p.target}>
@@ -340,22 +339,22 @@ function AchievementsSection() {
                 <div className="row">
                   {!isUnlocked && a.condition.kind === 'manual' && (
                     <button className="btn small primary" onClick={() => dispatch({ type: 'unlockAchievement', id: a.id })}>
-                      I did it!
+                      {tr("I did it!")}
                     </button>
                   )}
                   {isUnlocked && a.condition.kind === 'manual' && (
                     <button className="btn small ghost" onClick={() => dispatch({ type: 'relockAchievement', id: a.id })}>
-                      Undo unlock
+                      {tr("Undo unlock")}
                     </button>
                   )}
                   <button
                     className="btn small ghost danger"
                     onClick={() =>
-                      confirm(`Delete achievement "${a.title}"? Points already earned stay.`) &&
+                      confirm(tr("Delete achievement \"{0}\"? Points already earned stay.", { 0: a.title })) &&
                       dispatch({ type: 'deleteAchievement', id: a.id })
                     }
                   >
-                    Delete
+                    {tr("Delete")}
                   </button>
                 </div>
               </div>
@@ -365,7 +364,7 @@ function AchievementsSection() {
       </div>
       {later.size > 0 && (
         <button className="btn small ghost" style={{ marginTop: 12 }} onClick={() => setShowAll((v) => !v)}>
-          {showAll ? 'Show next milestones only' : `Show ${later.size} later milestones`}
+          {showAll ? tr("Show next milestones only") : tr("Show {0} later milestones", { 0: later.size })}
         </button>
       )}
     </section>
@@ -419,35 +418,35 @@ function AchievementForm({ onSave }: { onSave: (a: Achievement) => void }) {
     >
       <div className="field-row">
         <label>
-          Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. First 5K" autoFocus />
+          {tr("Title")}
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr("e.g. First 5K")} autoFocus />
         </label>
         <label>
-          Icon (emoji)
+          {tr("Icon (emoji)")}
           <input value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={4} />
         </label>
       </div>
       <label>
-        Description
-        <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What counts as done?" />
+        {tr("Description")}
+        <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={tr("What counts as done?")} />
       </label>
       <div className="field-row">
         <label>
-          Unlocks when
+          {tr("Unlocks when")}
           <select value={kind} onChange={(e) => setKind(e.target.value as AchievementCondition['kind'])}>
-            <option value="manual">I mark it done</option>
-            <option value="statReaches">A stat reaches…</option>
-            <option value="allStatsReach">Every stat reaches…</option>
-            <option value="streak">Check-in streak of… weeks</option>
-            <option value="checkins">Total check-ins…</option>
-            <option value="tasksCompleted">Tasks completed…</option>
-            <option value="level">Character level…</option>
+            <option value="manual">{tr("I mark it done")}</option>
+            <option value="statReaches">{tr("A stat reaches…")}</option>
+            <option value="allStatsReach">{tr("Every stat reaches…")}</option>
+            <option value="streak">{tr("Check-in streak of… weeks")}</option>
+            <option value="checkins">{tr("Total check-ins…")}</option>
+            <option value="tasksCompleted">{tr("Tasks completed…")}</option>
+            <option value="level">{tr("Character level…")}</option>
           </select>
         </label>
         {kind === 'statReaches' && <StatSelect value={condStat} onChange={setCondStat} />}
         {kind !== 'manual' && (
           <label>
-            Target
+            {tr("Target")}
             <input type="number" min={1} value={target} onChange={(e) => setTarget(Number(e.target.value) || 1)} />
           </label>
         )}
@@ -455,12 +454,12 @@ function AchievementForm({ onSave }: { onSave: (a: Achievement) => void }) {
       <div className="field-row">
         <StatSelect value={rewardStat} onChange={setRewardStat} label="Reward stat" />
         <label>
-          Reward points
+          {tr("Reward points")}
           <input type="number" min={1} max={20} value={rewardPts} onChange={(e) => setRewardPts(Number(e.target.value) || 1)} />
         </label>
       </div>
       <button className="btn primary" type="submit" style={{ alignSelf: 'flex-start' }}>
-        Add achievement
+        {tr("Add achievement")}
       </button>
     </form>
   );

@@ -10,6 +10,7 @@ import { toWeekId, weekLabel } from '../lib/week';
 import { useCharacter, useGame } from '../state/store';
 import type { StatId } from '../types';
 import type { Tab } from '../App';
+import { eventTitle, t as tr, dateLocale } from '../i18n';
 
 const RECENT_EVENTS = 5;
 
@@ -37,12 +38,12 @@ export function CharacterPage({ go }: { go: (tab: Tab) => void }) {
             <div className="spread">
               <div>
                 <h1 style={{ margin: 0 }}>{state.settings.characterName}</h1>
-                <button className="link" onClick={() => setGuideOpen(true)} title="See all levels and classes">
+                <button className="link" onClick={() => setGuideOpen(true)} title={tr("See all levels and classes")}>
                   {rankTitle(level)} {classTitle(stats)} ›
                 </button>
               </div>
               <div className="level" aria-label={`Level ${level}`}>
-                Lv {level}
+                {tr("Lv ")}{level}
               </div>
             </div>
             <div
@@ -50,45 +51,45 @@ export function CharacterPage({ go }: { go: (tab: Tab) => void }) {
               role="progressbar"
               aria-valuenow={xpIntoLevel}
               aria-valuemax={xpForNext}
-              aria-label="XP to next level"
-              title={`${xpIntoLevel}/${xpForNext} XP to Lv ${level + 1}`}
+              aria-label={tr("XP to next level")}
+              title={tr("{0}/{1} XP to Lv {2}", { 0: xpIntoLevel, 1: xpForNext, 2: level + 1 })}
             >
               <span style={{ width: `${progress * 100}%` }} />
             </div>
             <span className="small muted mono">
-              {xpForNext - xpIntoLevel} XP to Lv {level + 1}
+              {xpForNext - xpIntoLevel}{tr(" XP to Lv ")}{level + 1}
             </span>
           </div>
         </div>
 
         <div className="card stack" style={{ gap: 8 }}>
           <div className="spread">
-            <h3 style={{ margin: 0 }}>This week</h3>
+            <h3 style={{ margin: 0 }}>{tr("This week")}</h3>
             <span className="small muted">{weekLabel(weekId)}</span>
           </div>
           <DeltaChips deltas={thisWeek} />
-          <span className="small muted">{streak > 0 ? `🔥 ${streak}-week streak` : 'No streak yet'}</span>
+          <span className="small muted">{streak > 0 ? tr("🔥 {0}-week streak", { 0: streak }) : tr("No streak yet")}</span>
           {checkedIn ? (
             <button className="btn big" onClick={() => go('checkin')}>
-              <span className="good">✓</span> Checked in this week · redo
+              <span className="good">✓</span>{tr(" Checked in this week · redo")}
             </button>
           ) : (
             <button className="btn big primary" onClick={() => go('checkin')}>
-              🧙 Start weekly check-in
+              {tr("🧙 Start weekly check-in")}
             </button>
           )}
         </div>
       </section>
 
       <section className="section card radar-card">
-        <h2>Attribute balance</h2>
+        <h2>{tr("Attribute balance")}</h2>
         <StatRadar stats={stats} thisWeek={thisWeek} onSelect={setDetail} />
       </section>
 
       <section className="section">
         <div className="spread">
-          <h2>Attributes</h2>
-          <span className="small muted">Select a stat for details</span>
+          <h2>{tr("Attributes")}</h2>
+          <span className="small muted">{tr("Select a stat for details")}</span>
         </div>
         <div className="grid grid-stats">
           {STAT_LIST.map((s) => {
@@ -124,18 +125,18 @@ export function CharacterPage({ go }: { go: (tab: Tab) => void }) {
 
       <section className="section card">
         <div className="spread">
-          <h2>Recent activity</h2>
+          <h2>{tr("Recent activity")}</h2>
           <button className="btn small ghost" onClick={() => go('history')}>
-            Full history →
+            {tr("Full history →")}
           </button>
         </div>
         {recent.length === 0 ? (
-          <p className="muted">Nothing yet. Do your first weekly check-in or complete a task to earn points.</p>
+          <p className="muted">{tr("Nothing yet. Do your first weekly check-in or complete a task to earn points.")}</p>
         ) : (
           <ul className="feed">
             {recent.map((e) => (
-              <li key={e.id} title={new Date(e.at).toLocaleString()}>
-                <span>{e.title}</span>
+              <li key={e.id} title={new Date(e.at).toLocaleString(dateLocale())}>
+                <span>{eventTitle(e.title)}</span>
                 <DeltaChips deltas={e.deltas} />
               </li>
             ))}
@@ -184,16 +185,16 @@ function StatDetail({
         <span className="small muted">
           {stat.description}
           <br />
-          {thisWeek ? `${thisWeek > 0 ? '+' : ''}${thisWeek} this week` : 'No change this week'}
-          {value === best ? ' · your top stat' : ` · ${best - value} behind your top stat`}
+          {thisWeek ? tr("{0}{1} this week", { 0: thisWeek > 0 ? '+' : '', 1: thisWeek }) : tr("No change this week")}
+          {value === best ? tr(" · your top stat") : tr(" · {0} behind your top stat", { 0: best - value })}
         </span>
       </div>
 
       {goal && (
         <div className="stack" style={{ gap: 6 }}>
           <span>
-            🎯 <strong>{goal.achievement.title}</strong> at {goal.target}
-            <span className="muted"> · {goal.target - value} to go</span>
+            🎯 <strong>{tr(goal.achievement.title)}</strong>{tr(" at ")}{goal.target}
+            <span className="muted"> · {goal.target - value}{tr(" to go")}</span>
           </span>
           <div className="bar stat-bar" style={statColor(statId)} aria-hidden>
             <span style={{ width: `${Math.min(1, value / goal.target) * 100}%` }} />
@@ -202,8 +203,8 @@ function StatDetail({
       )}
 
       <div>
-        <h3>How it moves</h3>
-        {rules.length === 0 && <p className="muted small">No rules for this stat yet.</p>}
+        <h3>{tr("How it moves")}</h3>
+        {rules.length === 0 && <p className="muted small">{tr("No rules for this stat yet.")}</p>}
         {rules.map((r) => (
           <div className="rule" key={r.id} style={{ gridTemplateColumns: 'auto 1fr' }}>
             <span className={`pts ${r.kind}`}>
@@ -231,10 +232,10 @@ function StatDetail({
               go('quests');
             }}
           >
-            Find quests
+            {tr("Find quests")}
           </button>
           <button className="btn small ghost" onClick={() => setAdjusting(true)}>
-            Adjust manually…
+            {tr("Adjust manually…")}
           </button>
         </div>
       )}
@@ -256,22 +257,22 @@ function AdjustForm({ onDone }: { onDone: (delta: number, note: string) => void 
     >
       <div className="row">
         <div className="stepper">
-          <button type="button" className="btn" onClick={() => setDelta((d) => d - 1)} aria-label="Decrease">
+          <button type="button" className="btn" onClick={() => setDelta((d) => d - 1)} aria-label={tr("Decrease")}>
             −
           </button>
           <output>{delta > 0 ? `+${delta}` : delta}</output>
-          <button type="button" className="btn" onClick={() => setDelta((d) => d + 1)} aria-label="Increase">
+          <button type="button" className="btn" onClick={() => setDelta((d) => d + 1)} aria-label={tr("Increase")}>
             +
           </button>
         </div>
-        <input placeholder="Reason (optional)" value={note} onChange={(e) => setNote(e.target.value)} style={{ flex: 1, minWidth: 120 }} />
+        <input placeholder={tr("Reason (optional)")} value={note} onChange={(e) => setNote(e.target.value)} style={{ flex: 1, minWidth: 120 }} />
       </div>
       <div className="row">
         <button className="btn small primary" type="submit">
-          Apply
+          {tr("Apply")}
         </button>
         <button className="btn small ghost" type="button" onClick={() => onDone(0, '')}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>

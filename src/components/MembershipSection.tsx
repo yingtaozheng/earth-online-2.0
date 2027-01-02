@@ -12,6 +12,7 @@ import {
 } from '../lib/membership';
 import { setMembership, useMembership } from '../state/membership';
 import { useSync } from '../state/sync';
+import { t as tr } from '../i18n';
 
 /** Settings → Membership: the account's tier, a box for license keys, and the devices listed under the account. */
 export function MembershipSection() {
@@ -37,7 +38,7 @@ export function MembershipSection() {
       }
       setMessage({ text: explain(result), error: true });
     } catch (e) {
-      setMessage({ text: `Something went wrong: ${e instanceof Error ? e.message : String(e)}`, error: true });
+      setMessage({ text: tr("Something went wrong: {0}", { 0: e instanceof Error ? e.message : String(e) }), error: true });
     } finally {
       setBusy(false);
     }
@@ -46,7 +47,7 @@ export function MembershipSection() {
 
   async function redeem(e: React.FormEvent) {
     e.preventDefault();
-    if (!looksLikeCode(code)) return setMessage({ text: 'A code looks like EARTH-XXXX-XXXX-XXXX.', error: true });
+    if (!looksLikeCode(code)) return setMessage({ text: tr("A code looks like EARTH-XXXX-XXXX-XXXX."), error: true });
     const ok = await run(() => redeemLicenseKey(code), 'Code redeemed.', (r) => redeemErrorText(r.error, r.retryAt));
     if (ok) setCode('');
   }
@@ -54,7 +55,7 @@ export function MembershipSection() {
   function remove(d: MembershipDevice) {
     const counted = paid && d.active;
     const warning = counted ? ' You can remove a counted device once every 30 days.' : '';
-    if (!confirm(`Remove "${d.label}" from your account?${warning}`)) return;
+    if (!confirm(tr("Remove \"{0}\" from your account?{1}", { 0: d.label, 1: warning }))) return;
     void run(
       () => removeMyDevice(d.id),
       `Removed ${d.label}.`,
@@ -65,19 +66,23 @@ export function MembershipSection() {
   return (
     <section className="card stack membership" data-tier={m.tier}>
       <div className="spread">
-        <h2 style={{ margin: 0 }}>🎟️ Membership</h2>
-        <span className={`chip tier-chip ${paid ? 'paid' : ''}`}>{TIER_NAMES[m.tier]}</span>
+        <h2 style={{ margin: 0 }}>{tr("🎟️ Membership")}</h2>
+        <span className={`chip tier-chip ${paid ? 'paid' : ''}`}>{tr(TIER_NAMES[m.tier])}</span>
       </div>
       <span className="small muted">
         {paid
-          ? `${TIER_NAMES[m.tier]} ${endsText(m)}, on up to ${m.maxDevices} device${m.maxDevices === 1 ? '' : 's'}.`
-          : 'Everyone starts on Free. A license key can unlock another tier.'}{' '}
-        Your tier sets how much you can use the Game Master: see Tiers below.
+          ? tr(m.maxDevices === 1 ? '{0} {1}, on up to {2} device.' : '{0} {1}, on up to {2} devices.', { 0: tr(TIER_NAMES[m.tier]), 1: endsText(m), 2: m.maxDevices })
+          : tr("Everyone starts on Free. A license key can unlock another tier.")}{' '}
+        {tr("Your tier sets how much you can use the Game Master: see Tiers below.")}
       </span>
       {paid && !m.deviceActive && (
         <div className="notice small" data-device-waiting>
-          Your {TIER_NAMES[m.tier]} membership is in use on {m.maxDevices} other device{m.maxDevices === 1 ? '' : 's'}, so
-          this one is on Free for now. Remove a device below to use it here.
+          {tr(
+            m.maxDevices === 1
+              ? 'Your {0} membership is in use on {1} other device, so this one is on Free for now. Remove a device below to use it here.'
+              : 'Your {0} membership is in use on {1} other devices, so this one is on Free for now. Remove a device below to use it here.',
+            { 0: tr(TIER_NAMES[m.tier]), 1: m.maxDevices },
+          )}
         </div>
       )}
 
@@ -85,15 +90,15 @@ export function MembershipSection() {
         <input
           className="mono"
           style={{ flex: 1, minWidth: 220 }}
-          aria-label="License key"
-          placeholder="EARTH-XXXX-XXXX-XXXX"
+          aria-label={tr("License key")}
+          placeholder={tr("EARTH-XXXX-XXXX-XXXX")}
           autoComplete="off"
           spellCheck={false}
           value={code}
           onChange={(e) => setCode(formatCodeInput(e.target.value))}
         />
         <button className="btn primary" disabled={busy || !code}>
-          Redeem
+          {tr("Redeem")}
         </button>
       </form>
       {message && (
@@ -104,19 +109,19 @@ export function MembershipSection() {
 
       {m.devices.length > 0 && (
         <div className="stack device-list">
-          <strong className="small">Devices on this account</strong>
+          <strong className="small">{tr("Devices on this account")}</strong>
           {m.devices.map((d) => (
             <div key={d.id} className="device-row" data-device-active={d.active}>
               <div>
                 <span>{d.label}</span>
-                {d.thisDevice && <span className="chip small">This device</span>}
-                {paid && <span className={`chip small ${d.active ? 'good' : ''}`}>{d.active ? 'Counts' : 'Waiting'}</span>}
+                {d.thisDevice && <span className="chip small">{tr("This device")}</span>}
+                {paid && <span className={`chip small ${d.active ? 'good' : ''}`}>{d.active ? tr("Counts") : tr("Waiting")}</span>}
                 <span className="small muted device-dates">
-                  First used {formatDay(d.firstSeen)} · last seen {formatDay(d.lastSeen)}
+                  {tr("First used ")}{formatDay(d.firstSeen)}{tr(" · last seen ")}{formatDay(d.lastSeen)}
                 </span>
               </div>
               <button className="btn small" disabled={busy} onClick={() => remove(d)}>
-                Remove
+                {tr("Remove")}
               </button>
             </div>
           ))}

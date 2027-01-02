@@ -11,6 +11,7 @@ import type { CloudRow, CloudUser } from '../lib/cloud';
 import { isUntouched, sameJson } from '../lib/merge';
 import { toCloud } from '../lib/save';
 import { useGame } from './store';
+import { t as tr } from '../i18n';
 
 const PUSH_DELAY_MS = 1200;
 const RETRY_MS = 60_000;
@@ -66,7 +67,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         // Library not cached and no connection: the game runs on, and the next launch tries again.
         setStatus('error');
-        setError('Could not load cloud sync. Reload the page when you are online.');
+        setError(tr("Could not load cloud sync. Reload the page when you are online."));
       });
     return () => {
       gone = true;
@@ -123,7 +124,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         setStatus('synced');
       } catch (e) {
         if (stale()) return;
-        setError(navigator.onLine ? message(e) : 'You are offline.');
+        setError(navigator.onLine ? message(e) : tr("You are offline."));
         setStatus('error');
       } finally {
         if (!stale()) running.current = false;
@@ -210,11 +211,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
 function message(e: unknown) {
   const text = e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e);
-  return /failed to fetch|load failed|networkerror/i.test(text) ? 'Could not reach the sync server.' : text;
+  return /failed to fetch|load failed|networkerror/i.test(text) ? tr("Could not reach the sync server.") : text;
 }
 
 export function useSync() {
   const ctx = useContext(SyncContext);
-  if (!ctx) throw new Error('useSync must be used inside <SyncProvider>');
+  if (!ctx) throw new Error(tr("useSync must be used inside <SyncProvider>"));
   return ctx;
 }

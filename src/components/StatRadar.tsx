@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { STAT_LIST } from '../data/defaults';
 import type { StatDeltas, StatId, StatValues } from '../types';
+import { t as tr } from '../i18n';
 
 /**
  * The value a full bar (or the radar's outer ring) stands for. Shared by the stat cards and the radar so both
@@ -78,9 +79,9 @@ export function StatRadar({
           aria-labelledby="radar-title radar-desc"
           onMouseLeave={() => setFocus(null)}
         >
-          <title id="radar-title">Attributes at a glance</title>
+          <title id="radar-title">{tr("Attributes at a glance")}</title>
           <desc id="radar-desc">
-            {summary}. The outer ring is {scale}.
+            {summary}{tr('. The outer ring is {0}.', { 0: scale })}
           </desc>
 
           {RINGS.map((r) => (
@@ -121,7 +122,7 @@ export function StatRadar({
                 style={{ '--stat-color': `var(--stat-${s.id})` } as CSSProperties}
                 role="button"
                 tabIndex={0}
-                aria-label={`${s.name} ${stats[s.id]}${delta ? `, ${delta > 0 ? '+' : ''}${delta} this week` : ''}. Show details`}
+                aria-label={tr("{0} {1}{2}. Show details", { 0: s.name, 1: stats[s.id], 2: delta ? `, ${delta > 0 ? '+' : ''}${delta} this week` : '' })}
                 onMouseEnter={() => show(s.id)}
                 onFocus={() => show(s.id)}
                 onBlur={() => setFocus(null)}
@@ -169,13 +170,13 @@ export function StatRadar({
               {stats[pop.id]}
               {thisWeek[pop.id] ? (
                 <span className={`radar-pop-delta ${thisWeek[pop.id]! > 0 ? 'gain' : 'loss'}`}>
-                  {signed(thisWeek[pop.id]!)} this week
+                  {signed(thisWeek[pop.id]!)}{tr(" this week")}
                 </span>
               ) : null}
             </div>
             <p className="radar-pop-desc">{pop.description}</p>
             <p className="radar-pop-class">
-              Top stat → <strong>{pop.classTitle}</strong> class
+              {tr("Top stat → ")}<strong>{pop.classTitle}</strong>{tr(" class")}
             </p>
           </div>
         )}
@@ -189,7 +190,7 @@ export function StatRadar({
               aria-hidden
             />{' '}
             <strong>{focused.name}</strong> {stats[focused.id]}
-            {thisWeek[focused.id] ? ` · ${signed(thisWeek[focused.id]!)} this week` : ''}
+            {thisWeek[focused.id] ? tr(" · {0} this week", { 0: signed(thisWeek[focused.id]!) }) : ''}
             <span className="radar-caption-desc">
               {' · '}
               {focused.description}
@@ -197,7 +198,7 @@ export function StatRadar({
           </>
         ) : (
           <>
-            Strongest: <strong>{top.name}</strong> {stats[top.id]} · select a corner for details
+            {tr("Strongest: ")}<strong>{top.name}</strong> {stats[top.id]}{tr(" · select a corner for details")}
           </>
         )}
       </figcaption>

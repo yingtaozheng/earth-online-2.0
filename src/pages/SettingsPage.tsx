@@ -12,6 +12,7 @@ import { SKINS } from '../components/skins';
 import type { AiProviderId, Settings, SkinId } from '../types';
 import { SKIN_IDS } from '../types';
 import { RELEASE_URL, VERSION_LABEL } from '../data/app';
+import { dateLocale, getLang, LANG_NAMES, LANGS, t as tr, type Lang } from '../i18n';
 
 export function SettingsPage({
   onReplayIntro,
@@ -29,28 +30,28 @@ export function SettingsPage({
   return (
     <div className="stack" style={{ gap: 20 }}>
       <section className="card stack">
-        <h2>Character</h2>
+        <h2>{tr("Character")}</h2>
         <label>
-          Name
+          {tr("Name")}
           <input value={s.characterName} onChange={(e) => update({ characterName: e.target.value })} />
         </label>
-        <span className="small muted">Adventure started {new Date(s.startedAt).toLocaleDateString()}.</span>
+        <span className="small muted">{tr("Adventure started ")}{new Date(s.startedAt).toLocaleDateString(dateLocale())}{tr('.')}</span>
       </section>
 
       <AiSection />
 
       <section className="card stack">
-        <h2>Game</h2>
+        <h2>{tr("Game")}</h2>
         <div className="field-row">
           <label>
-            Week starts on
+            {tr("Week starts on")}
             <select value={s.weekStartsOn} onChange={(e) => update({ weekStartsOn: Number(e.target.value) as 0 | 1 })}>
-              <option value={1}>Monday</option>
-              <option value={0}>Sunday</option>
+              <option value={1}>{tr("Monday")}</option>
+              <option value={0}>{tr("Sunday")}</option>
             </select>
           </label>
           <label>
-            Max change per stat per week
+            {tr("Max change per stat per week")}
             <input
               type="number"
               min={1}
@@ -60,20 +61,34 @@ export function SettingsPage({
             />
           </label>
           <label>
-            Theme
+            {tr("Language")}
+            <select
+              value={s.language ?? getLang()}
+              onChange={(e) => update({ language: e.target.value as Lang })}
+              data-language-picker
+            >
+              {LANGS.map((l) => (
+                <option key={l} value={l} lang={l === 'zh' ? 'zh-CN' : 'en'}>
+                  {LANG_NAMES[l]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {tr("Theme")}
             <select value={s.theme} onChange={(e) => update({ theme: e.target.value as Settings['theme'] })}>
-              <option value="auto">Match device</option>
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
+              <option value="auto">{tr("Match device")}</option>
+              <option value="dark">{tr("Dark")}</option>
+              <option value="light">{tr("Light")}</option>
             </select>
           </label>
         </div>
-        <span className="small muted">Changing the week start moves past weeks by a day to match; nothing is lost.</span>
+        <span className="small muted">{tr("Changing the week start moves past weeks by a day to match; nothing is lost.")}</span>
       </section>
 
       <section className="card stack">
-        <h2>Start &amp; goodbye screens</h2>
-        <div className="skin-list" role="radiogroup" aria-label="Skin">
+        <h2>{tr("Start & goodbye screens")}</h2>
+        <div className="skin-list" role="radiogroup" aria-label={tr("Skin")}>
           {SKIN_IDS.map((id: SkinId) => (
             <button
               key={id}
@@ -92,13 +107,13 @@ export function SettingsPage({
         </div>
         <div className="row">
           <button className="btn small" onClick={onReplayIntro}>
-            Preview start screen
+            {tr("Preview start screen")}
           </button>
           <button className="btn small" onClick={onQuit}>
-            Preview goodbye screen
+            {tr("Preview goodbye screen")}
           </button>
           <button className="btn small" onClick={onShowTutorial}>
-            Show the tutorial
+            {tr("Show the tutorial")}
           </button>
         </div>
       </section>
@@ -111,22 +126,22 @@ export function SettingsPage({
 
       <p className="small muted">
         {state.sync
-          ? 'Your data is saved in this browser and in your account. A backup now and then is still a good idea.'
-          : 'Your data is saved in this browser only. Export a backup regularly.'}
+          ? tr("Your data is saved in this browser and in your account. A backup now and then is still a good idea.")
+          : tr("Your data is saved in this browser only. Export a backup regularly.")}
       </p>
       <p className="small muted legal-links">
         <a href={LEGAL.terms} target="_blank" rel="noopener">
-          Terms of Use
+          {tr("Terms of Use")}
         </a>
         {' · '}
         <a href={LEGAL.privacy} target="_blank" rel="noopener">
-          Privacy Policy
+          {tr("Privacy Policy")}
         </a>
         {' · '}
-        <a href={`mailto:${EMAIL.support}?subject=${encodeURIComponent('Earth Online feedback')}`}>Send feedback</a>
+        <a href={`mailto:${EMAIL.support}?subject=${encodeURIComponent('Earth Online feedback')}`}>{tr("Send feedback")}</a>
         {' · '}
-        <a className="app-version" href={RELEASE_URL} target="_blank" rel="noopener" title="What's new in this version">
-          Earth Online {VERSION_LABEL}
+        <a className="app-version" href={RELEASE_URL} target="_blank" rel="noopener" title={tr("What's new in this version")}>
+          {tr("Earth Online ")}{VERSION_LABEL}
         </a>
       </p>
     </div>
@@ -138,8 +153,8 @@ function AiSection() {
   const { ai } = state.settings;
   return (
     <section className="card stack">
-      <h2 style={{ margin: 0 }}>🧙 Game Master AI</h2>
-      <div className="ai-list" role="radiogroup" aria-label="AI service">
+      <h2 style={{ margin: 0 }}>{tr("🧙 Game Master AI")}</h2>
+      <div className="ai-list" role="radiogroup" aria-label={tr("AI service")}>
         {AVAILABLE_PROVIDERS.map((id) => (
           <button
             key={id}
@@ -151,9 +166,9 @@ function AiSection() {
             <span className="stack" style={{ gap: 2 }}>
               <strong>{AI_PROVIDERS[id].name}</strong>
               <span className="small muted">
-                {id === 'earth' ? 'No key needed' : AI_PROVIDERS[id].company}
-                {id === DEFAULT_PROVIDER && ' · default'}
-                {ai.keys[id] && ' · connected'}
+                {id === 'earth' ? tr("No key needed") : AI_PROVIDERS[id].company}
+                {id === DEFAULT_PROVIDER && tr(" · default")}
+                {ai.keys[id] && tr(" · connected")}
               </span>
             </span>
           </button>
@@ -180,7 +195,7 @@ function ProviderPanel({ id }: { id: AiProviderId }) {
       setModels(found);
       dispatch({ type: 'updateAi', provider: id, key });
       setKeyInput('');
-      setStatus({ kind: 'ok', message: `Connected. ${found.length} models available.` });
+      setStatus({ kind: 'ok', message: tr("Connected. {0} models available.", { 0: found.length }) });
     } catch (e) {
       setStatus({ kind: 'error', message: e instanceof AiError ? e.message : String(e) });
     }
@@ -192,23 +207,23 @@ function ProviderPanel({ id }: { id: AiProviderId }) {
     <>
       <div className="spread">
         <strong>{provider.name}</strong>
-        <span className={`chip ${connected ? 'good' : ''}`}>{connected ? '● Connected' : '○ Not connected'}</span>
+        <span className={`chip ${connected ? 'good' : ''}`}>{connected ? tr("● Connected") : tr("○ Not connected")}</span>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Paste an API key from{' '}
+        {tr("Paste an API key from")}{' '}
         <a href={provider.keyUrl} target="_blank" rel="noreferrer">
           {provider.keyUrl.replace('https://', '')}
         </a>
-        . The key is stored only on this device and sent only to {provider.company}. Your weekly text goes to{' '}
-        {provider.company} when you ask the Game Master. {provider.company} bills API use separately from any{' '}
-        {provider.name} subscription.
+        {tr(". The key is stored only on this device and sent only to ")}{provider.company}{tr(". Your weekly text goes to")}{' '}
+        {provider.company}{tr(" when you ask the Game Master. ")}{provider.company}{tr(" bills API use separately from any")}{' '}
+        {provider.name}{tr(" subscription.")}
       </p>
 
       {connected ? (
         <div className="row">
           <span className="mono small">…{savedKey.slice(-4)}</span>
           <button className="btn small" disabled={status.kind === 'busy'} onClick={() => connect(savedKey)}>
-            {status.kind === 'busy' ? 'Testing…' : 'Test connection'}
+            {status.kind === 'busy' ? tr("Testing…") : tr("Test connection")}
           </button>
           <button
             className="btn small danger"
@@ -217,7 +232,7 @@ function ProviderPanel({ id }: { id: AiProviderId }) {
               setStatus({ kind: 'idle' });
             }}
           >
-            Remove key
+            {tr("Remove key")}
           </button>
         </div>
       ) : (
@@ -235,17 +250,17 @@ function ProviderPanel({ id }: { id: AiProviderId }) {
             value={keyInput}
             onChange={(e) => setKeyInput(e.target.value)}
             style={{ flex: 1, minWidth: 200 }}
-            aria-label={`${provider.company} API key`}
+            aria-label={tr("{0} API key", { 0: provider.company })}
           />
           <button className="btn primary" type="submit" disabled={!keyInput.trim() || status.kind === 'busy'}>
-            {status.kind === 'busy' ? 'Connecting…' : 'Connect'}
+            {status.kind === 'busy' ? tr("Connecting…") : tr("Connect")}
           </button>
         </form>
       )}
       {status.message && <div className={`notice small ${status.kind === 'error' ? 'error' : ''}`}>{status.message}</div>}
 
       <label>
-        Model
+        {tr("Model")}
         <input
           list="model-options"
           value={state.settings.ai.models[id]}
@@ -259,7 +274,7 @@ function ProviderPanel({ id }: { id: AiProviderId }) {
           ))}
         </datalist>
         <span className="small muted">
-          Default {provider.defaultModel}. Use "Test connection" to list the models your key can use.
+          {tr("Default ")}{provider.defaultModel}{tr(". Use \"Test connection\" to list the models your key can use.")}
         </span>
       </label>
     </>
@@ -284,25 +299,25 @@ function DataSection() {
   async function importData(file: File) {
     try {
       const parsed = JSON.parse(await file.text());
-      if (!confirm(`Replace all current data${everywhere} with this backup?`)) return;
+      if (!confirm(tr("Replace all current data{0} with this backup?", { 0: everywhere }))) return;
       const next = normalizeState(parsed);
       next.settings.ai = state.settings.ai;
       dispatch({ type: 'replaceState', state: next });
-      setMessage(`Imported ${next.checkins.length} check-ins and ${next.ledger.length} events.`);
+      setMessage(tr("Imported {0} check-ins and {1} events.", { 0: next.checkins.length, 1: next.ledger.length }));
     } catch {
-      setMessage('That file is not a valid Earth Online backup.');
+      setMessage(tr("That file is not a valid Earth Online backup."));
     }
   }
 
   return (
     <section className="card stack">
-      <h2>Data</h2>
+      <h2>{tr("Data")}</h2>
       <div className="row">
         <button className="btn" onClick={exportData}>
-          Export backup
+          {tr("Export backup")}
         </button>
         <button className="btn" onClick={() => fileRef.current?.click()}>
-          Import backup
+          {tr("Import backup")}
         </button>
         <input
           ref={fileRef}
@@ -319,12 +334,12 @@ function DataSection() {
           className="btn danger"
           onClick={() =>
             confirm(
-              `Start a brand-new character? All stats, history, tasks and custom rules on this device${everywhere} will be erased.`,
+              tr("Start a brand-new character? All stats, history, tasks and custom rules on this device{0} will be erased.", { 0: everywhere }),
             ) &&
             dispatch({ type: 'resetAll' })
           }
         >
-          New game
+          {tr("New game")}
         </button>
       </div>
       {message && <div className="notice small">{message}</div>}
