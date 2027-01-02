@@ -57,6 +57,12 @@ Before finishing a change, run `npm test` and `npm run build`. Both must pass. F
 
 `STAT_IDS` order (`int, str, vit, cre, soc, dis`) is also the chart color-slot order. Colors are CSS variables `--stat-<id>` in `src/styles.css`, with separate light and dark values taken from a CVD-validated categorical palette (slots 1–6). Assign colors in that slot order; never invent hues. To add a stat: extend `STAT_IDS`, `STATS`, `DEFAULT_BASE_STATS`, default rules, and add `--stat-<id>` to all three theme blocks in `styles.css` (slot 7 violet `#6250d6` / dark `#9085e9`).
 
+## How to work on anything the owner will see (owner's rule)
+
+1. **Research first.** Before designing a screen, a feature or a flow, look up how popular, widely used products do it (the ones with the most users or views), and write a short summary of the patterns and what to avoid.
+2. **Then build**, grounded in that summary and this app's own look.
+3. **Compare and revise at least once.** After building, put the result next to the research (screenshots at 390px and desktop, light and dark, for UI), list what falls short, and change it. Tell the owner what the comparison found and what changed.
+
 ## UI conventions
 
 - Plain CSS in `src/styles.css` with tokens on `:root`, a dark theme via `prefers-color-scheme`, and a `data-theme` override. No CSS framework.
