@@ -76,8 +76,24 @@ export function Tutorial({ go, onClose }: { go: (tab: Tab) => void; onClose: () 
       ),
     },
     {
-      title: '🔑 Choose your Game Master',
-      body: (
+      title: '🧙 Your Game Master',
+      body: cloudEnabled ? (
+        <>
+          <p>
+            Scoring is done by <strong>Earth Online AI</strong>, ready to use with no key or setup. It is free within a
+            weekly allowance; signing in gives you a bigger one.
+          </p>
+          <p className="small muted">
+            Prefer your own AI? Add your own API key for ChatGPT, Gemini or Claude in Settings; it stays on this device.
+            You can also choose <em>Score it myself</em> on the Check-in page and tick the rules.
+          </p>
+          <div className="row">
+            <button className="btn small" onClick={() => finish('settings')}>
+              Use my own key
+            </button>
+          </div>
+        </>
+      ) : (
         <>
           <p>
             Scoring uses an AI with <strong>your own API key</strong>: ChatGPT, Gemini or Claude, set up in Settings.
