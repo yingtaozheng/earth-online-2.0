@@ -7,6 +7,10 @@ bumps the major number, a new feature the minor, a fix the patch.
 
 ## [Unreleased]
 
+### Added
+
+- Journal encryption: in Settings → Sync you can have what you write each week encrypted on your devices before it syncs, so only your devices can read it. It uses a recovery code that you keep; a new device asks for it before it syncs.
+
 ## [1.9.0] - 2027-01-02
 
 ### Added

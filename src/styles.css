@@ -763,6 +763,8 @@ th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--bor
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--muted); font-weight: 600; }
 .table-wrap { overflow-x: auto; }
+.journal-lock { padding-top: 12px; border-top: 1px solid var(--border); }
+.recovery-code { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px dashed var(--axis); font-family: var(--mono); font-size: 17px; letter-spacing: 0.08em; color: var(--text); user-select: all; }
 .tier-table th[scope=row] { color: var(--text); font-weight: 400; text-align: left; min-width: 150px; }
 .tier-table th[scope=col] { white-space: nowrap; }
 .tier-table .mine { background: var(--accent-bg); color: var(--text); font-weight: 600; }
