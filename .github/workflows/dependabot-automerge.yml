@@ -46,4 +46,5 @@ jobs:
         run: |
           gh workflow run deploy.yml --ref main
           gh workflow run hostinger.yml --ref main
+          gh workflow run cloudflare-pages.yml --ref main
           gh workflow run cleanup-branches.yml --ref main

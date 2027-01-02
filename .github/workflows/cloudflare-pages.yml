@@ -1,0 +1,68 @@
+# Deploys the app to Cloudflare Pages after the tests pass on main. This is what lets the repository be private:
+# GitHub Pages needs a paid plan for private repositories, Cloudflare Pages does not.
+#
+# One-time setup (steps in Chinese: docs/ADMIN.md → "把仓库改成私有"):
+#   1. Cloudflare → My Profile → API Tokens → Create Token → "Custom token" with
+#      Account · Cloudflare Pages · Edit. Copy the token.
+#   2. Cloudflare → Workers & Pages (or any zone's Overview page) → copy the Account ID.
+#   3. GitHub repo Settings → Secrets and variables → Actions → New repository secret:
+#        CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#      Optional variable CLOUDFLARE_PAGES_PROJECT (default: earth-online).
+#   4. Run this workflow (Actions → Deploy to Cloudflare Pages → Run workflow). The first run creates the project;
+#      the site is then at https://<project>.pages.dev. Add earthlog.online as a custom domain there.
+#
+# Until the secrets exist, this workflow skips and passes.
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'earth-online' }}
+    steps:
+      - name: Check Cloudflare is configured
+        id: config
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Cloudflare secrets are not set, so nothing was deployed. See the comment at the top of .github/workflows/cloudflare-pages.yml."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.config.outputs.ready == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.config.outputs.ready == 'true'
+        run: npm ci
+      - if: steps.config.outputs.ready == 'true'
+        run: npm test
+      - if: steps.config.outputs.ready == 'true'
+        run: npm run build
+
+      # Creating the project fails harmlessly once it exists.
+      - name: Create the Pages project (first run only)
+        if: steps.config.outputs.ready == 'true'
+        run: npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main || echo "Project already exists."
+      - name: Upload dist/ to Cloudflare Pages
+        if: steps.config.outputs.ready == 'true'
+        run: npx --yes wrangler@4 pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
